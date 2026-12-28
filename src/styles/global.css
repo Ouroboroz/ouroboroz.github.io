@@ -1,0 +1,286 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@300;400;500&display=swap');
+@import "tailwindcss";
+
+/* ── CSS custom properties (design tokens) ─────────────────── */
+:root {
+  /* Light mode defaults */
+  --color-bg:           #F7F6F2;
+  --color-bg-card:      #FFFFFF;
+  --color-border:       #E2E0DA;
+  --color-text-primary: #0E0E12;
+  --color-text-body:    #4A4A58;
+  --color-text-muted:   #696979;
+
+  --color-purple:       #6558AD;
+  --color-purple-bg:    #EEECf8;
+  --color-blue:         #386785;
+  --color-blue-bg:      #EAF1F7;
+  --color-emerald:      #0F7550;
+  --color-emerald-bg:   #E8F8F3;
+  --color-amber:        #8C5820;
+  --color-amber-bg:     #F7EEE3;
+  --color-rose:         #9C4A61;
+  --color-rose-bg:      #F8EBEE;
+  --color-teal:         #1D6F7C;
+  --color-teal-bg:      #E7F3F5;
+  --color-on-accent:    #FFFFFF;  /* text on solid accent fills */
+
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --font-mono:  'Geist Mono', Menlo, monospace;
+
+  /* Edge-specific colors (distinct from node fills) */
+  --color-edge-built:      #B8793A;
+  --color-edge-uses:       #8899AA;
+  --color-edge-semantic:   #2E8B9E;
+  --color-edge-category:   #5E88BB;
+  --color-edge-evolution:  #8B68CF;
+  --color-edge-exploring:  #B090C8;
+}
+
+
+.dark {
+  --color-bg:           #07070B;
+  --color-bg-card:      #111118;
+  --color-border:       #24243A;
+  --color-text-primary: #F0EDE6;
+  --color-text-body:    #AAAABB;
+  --color-text-muted:   #8585AD;
+
+  --color-purple:       #C4BAE8;
+  --color-purple-bg:    #1C1530;
+  --color-blue:         #7BAFD4;
+  --color-blue-bg:      #0E1828;
+  --color-emerald:      #34D399;
+  --color-emerald-bg:   #0C1A14;
+  --color-amber:        #D4956A;
+  --color-amber-bg:     #241A10;
+  --color-rose:         #E3A8B8;
+  --color-rose-bg:      #2A1820;
+  --color-teal:         #5FC2D6;
+  --color-teal-bg:      #0F2226;
+  --color-on-accent:    #07070B;
+
+  /* Edge colors — dark mode */
+  --color-edge-built:      #D4956A;
+  --color-edge-uses:       #556677;
+  --color-edge-semantic:   #3AABB8;
+  --color-edge-category:   #7BAFD4;
+  --color-edge-evolution:  #B090E0;
+  --color-edge-exploring:  #C8A8D8;
+}
+
+/* ── Base resets ────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background-color: var(--color-bg);
+  color: var(--color-text-body);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+body { margin: 0; }
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-serif);
+  color: var(--color-text-primary);
+  font-weight: 400;
+  line-height: 1.15;
+  margin: 0;
+}
+
+p { margin: 0; }
+a { color: var(--color-blue); text-decoration: none; }
+a:hover { color: var(--color-purple); }
+
+/* ── Utility classes ────────────────────────────────────────── */
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.divider {
+  border: none;
+  border-top: 0.5px solid var(--color-border);
+}
+
+/* Responsive grid: set --cols / --gap inline; stacks to one column on phones */
+.split {
+  display: grid;
+  grid-template-columns: var(--cols, 1fr 1fr);
+  gap: var(--gap, 2rem);
+}
+
+.nav-links { gap: 24px; }
+
+/* Visible keyboard focus everywhere (inputs turn off their own outline inline) */
+:focus-visible { outline: 2px solid var(--color-purple) !important; outline-offset: 2px; }
+
+.skip-link { position: absolute; left: -9999px; }
+.skip-link:focus { left: 1rem; top: 1rem; z-index: 200; padding: 8px 12px; background: var(--color-bg-card); }
+
+/* Hero buttons */
+.btn {
+  display: inline-block;
+  padding: 8px 16px;
+  border: 1px solid var(--color-purple);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--color-purple);
+}
+.btn:hover { background: var(--color-purple-bg); }
+.btn-primary, .btn-primary:hover { background: var(--color-purple); color: var(--color-on-accent); }
+.btn-primary:hover { opacity: 0.88; }
+
+.project-tools { width: 260px; }
+.project-tools button { flex: 1; white-space: nowrap; padding: 8px 10px !important; font-size: 11px !important; letter-spacing: 0.02em !important; text-transform: none !important; }
+#tag-filters:not(.open) { display: none !important; }
+
+strong { font-weight: 500; color: var(--color-text-primary); }
+h2.section-label { font-weight: 400; line-height: 1.7; }
+
+.glance { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; padding: 1.5rem 0; border-bottom: 0.5px solid var(--color-border); }
+.glance-main { font-family: var(--font-serif); font-size: 22px; line-height: 1.3; color: var(--color-text-primary); }
+
+.stack-row { display: grid; grid-template-columns: 90px 1fr; gap: 10px; align-items: baseline; }
+.skill-name { font-family: var(--font-mono); font-size: 13px; font-weight: 500; line-height: 1.7; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+.hero { padding: 3rem 0 2.5rem; align-items: center; border-bottom: 0.5px solid var(--color-border); }
+
+.project-card { display: flex; align-items: flex-start; gap: 1.5rem; padding: 1.25rem 0; border-top: 0.5px solid var(--color-border); }
+.project-title a { color: inherit; }
+.project-title { font-family: var(--font-mono); line-height: 1.7; font-size: 15px; font-weight: 500; color: var(--color-text-primary); transition: color 0.2s; }
+.project-card:hover .project-title { color: var(--color-purple); }
+
+/* Project line drawings: see ProjectGlyph.astro */
+.glyph { width: 60px; height: 60px; flex-shrink: 0; margin-top: 2px; fill: none; stroke: var(--color-text-muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s ease; }
+.glyph .hi      { fill: var(--color-purple-bg); stroke: var(--color-purple); stroke-width: 2; }
+.glyph .hi-line { stroke: var(--color-purple); }
+.project-card:hover .glyph { transform: scale(1.06); }
+.project-card:hover .glyph .flow { stroke: var(--color-purple); stroke-dasharray: 4 4; animation: flow 0.6s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -8; } }
+
+/* Fades in once on scroll. The class that hides it is added by JS (Base.astro). */
+.reveal { transition: opacity 0.5s ease, transform 0.5s ease; }
+.reveal.waiting { opacity: 0; transform: translateY(12px); }
+
+.project-item.spotlight .project-title { color: var(--color-purple); }
+
+.project-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+/* !important only where a component's inline style has to be overridden */
+@media (max-width: 640px) {
+  .split { grid-template-columns: minmax(0, 1fr); gap: var(--gap-sm, 2rem); }
+
+  .site-nav  { flex-wrap: wrap; gap: 10px; padding: 0.9rem 1.5rem !important; }
+  .nav-role  { display: none; }
+  .nav-links { gap: 16px; width: 100%; }
+  .nav-links #theme-toggle { margin-left: auto; }
+  .hero { padding: 2rem 0; }
+  .glance { grid-template-columns: 1fr 1fr; gap: 1.25rem 1rem; }
+  .stack-row { grid-template-columns: 1fr; gap: 6px; }
+  .project-card { gap: 1rem; }
+  .glyph { width: 40px; height: 40px; }
+  /* Taller tap targets for plain text links */
+  :is(main, header, .site-footer) a:not(.btn, .node) { display: inline-block; padding-block: 4px; }
+  .contact-field { font-size: 16px !important; } /* iOS zooms in on smaller fields */
+  .site-footer { flex-direction: column; gap: 0.5rem; }
+
+  /* Projects page: full-width search, tags behind a toggle */
+  .project-tools { width: 100%; align-items: stretch !important; }
+  .project-tools > div { width: 100% !important; }
+  .project-tools button { padding: 11px 12px !important; }
+
+  #kg-modal  { padding: 1rem !important; }
+  .kg-header { flex-wrap: wrap; justify-content: space-between; gap: 0.75rem !important; }
+  .kg-title  { flex: 1; min-width: 0; }
+  .kg-row-secondary { display: none !important; }
+  .kg-legend { order: 3; flex-basis: 100% !important; }
+}
+
+/* Chip variants */
+.chip {
+  display: inline-block;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  padding: 3px 10px;
+  border-radius: 3px;
+  border: 0.5px solid;
+  white-space: nowrap;
+}
+.chip-skill     { background: var(--color-purple-bg); border-color: var(--color-purple); color: var(--color-purple); font-weight: 500; }
+.chip-tool      { background: var(--color-bg-card);   border-color: var(--color-border); color: var(--color-text-body); }
+.chip-model     { background: var(--color-emerald-bg); border-color: var(--color-emerald); color: var(--color-emerald); }
+.chip-infra     { background: var(--color-blue-bg);   border-color: var(--color-blue);  color: var(--color-blue); }
+.chip-framework { background: var(--color-amber-bg);  border-color: var(--color-amber); color: var(--color-amber); }
+
+/* Tag filter chips (projects page) — colored by category, filled solid when active */
+.tag-filter-btn {
+  cursor: pointer;
+  transition: transform 0.15s, opacity 0.15s, background-color 0.15s, color 0.15s;
+}
+.tag-filter-btn:hover:not(.active) { opacity: 0.7; }
+.tag-filter-btn.active                { color: var(--color-on-accent); }
+.tag-filter-btn.active.chip-skill     { background: var(--color-purple); }
+.tag-filter-btn.active.chip-framework { background: var(--color-amber); }
+.tag-filter-btn.active.chip-model     { background: var(--color-emerald); }
+.tag-filter-btn.active.chip-infra     { background: var(--color-blue); }
+.tag-filter-btn.active.chip-tool      { background: var(--color-text-body); }
+
+/* Project cards dimmed by the search/tag filters — stay in place, just recede */
+.project-item {
+  transition: opacity 0.2s ease, filter 0.2s ease;
+}
+.project-item.dimmed {
+  opacity: 0.3;
+  filter: grayscale(0.6);
+}
+
+/* Prose styles for blog posts */
+.prose h2 { font-size: 1.5rem; margin: 2rem 0 0.75rem; color: var(--color-text-primary); }
+.prose h3 { font-size: 1.2rem; margin: 1.5rem 0 0.5rem; color: var(--color-text-primary); }
+.prose p  { margin-bottom: 1.25rem; color: var(--color-text-body); }
+.prose a  { color: var(--color-blue); }
+.prose code {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  background: var(--color-bg-card);
+  border: 0.5px solid var(--color-border);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.prose pre {
+  background: var(--color-bg-card);
+  border: 0.5px solid var(--color-border);
+  padding: 1.25rem;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+}
+.prose pre code { background: none; border: none; padding: 0; }
+
+/* Tailwind's reset strips these, so restore them for Markdown content */
+.prose ul, .prose ol { margin: 0 0 1.25rem; padding-left: 1.5rem; color: var(--color-text-body); }
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li { margin-bottom: 0.4rem; }
+.prose li > ul, .prose li > ol { margin: 0.4rem 0 0; }
+.prose blockquote { margin: 1.5rem 0; padding-left: 1rem; border-left: 2px solid var(--color-purple); }
+.prose blockquote > :last-child { margin-bottom: 0; }
+.prose table { display: block; overflow-x: auto; margin: 1.5rem 0; border-collapse: collapse; font-size: 0.875rem; }
+.prose th, .prose td { padding: 6px 12px; border: 0.5px solid var(--color-border); text-align: left; }
+.prose hr { margin: 2rem 0; border: none; border-top: 0.5px solid var(--color-border); }

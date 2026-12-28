@@ -1,0 +1,83 @@
+---
+import '../styles/global.css';
+import Nav from '../components/layout/Nav.astro';
+import Footer from '../components/layout/Footer.astro';
+
+interface Props {
+  title:       string;
+  description?: string;
+  ogImage?:    string;
+}
+
+const {
+  title,
+  description = 'ML Engineer building RAG pipelines, agent systems, and knowledge graphs.',
+  ogImage = '/og/default.png',
+} = Astro.props;
+
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+// Link scrapers need an absolute image URL.
+const ogImageURL = new URL(ogImage, Astro.site);
+---
+
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+
+    <!-- Open Graph -->
+    <meta property="og:title"       content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image"       content={ogImageURL} />
+    <meta property="og:url"         content={canonicalURL} />
+    <meta property="og:type"        content="website" />
+
+    <!-- Twitter card -->
+    <meta name="twitter:card"        content="summary_large_image" />
+    <meta name="twitter:title"       content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image"       content={ogImageURL} />
+
+    <link rel="canonical" href={canonicalURL} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+
+    <!-- Theme: prevent flash of wrong theme on load -->
+    <script is:inline>
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = saved ?? (prefersDark ? 'dark' : 'light');
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+    </script>
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Nav />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+
+    <script>
+      // Fade .reveal blocks in once as they scroll into view. Anything already on
+      // screen is left alone, so nothing flashes on load.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const seen = new IntersectionObserver(entries => {
+          for (const e of entries) {
+            if (!e.isIntersecting) continue;
+            e.target.classList.remove('waiting');
+            seen.unobserve(e.target);
+          }
+        }, { rootMargin: '0px 0px -40px' });
+        for (const el of document.querySelectorAll('.reveal')) {
+          if (el.getBoundingClientRect().top < innerHeight) continue;
+          el.classList.add('waiting');
+          seen.observe(el);
+        }
+      }
+    </script>
+  </body>
+</html>

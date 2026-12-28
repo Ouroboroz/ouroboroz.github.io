@@ -1,0 +1,64 @@
+---
+import ThemeToggle from './ThemeToggle.astro';
+import StatusDot from '../ui/StatusDot.astro';
+import { getCollection } from 'astro:content';
+
+// Writing stays out of the nav until there's a published post.
+const hasPosts = (await getCollection('blog', ({ data }) => !data.draft)).length > 0;
+
+const links = [
+  { href: '/projects', label: 'Projects' },
+  ...(hasPosts ? [{ href: '/writing', label: 'Writing' }] : []),
+  { href: '/about',   label: 'About'   },
+  { href: '/contact', label: 'Contact' },
+];
+
+const currentPath = Astro.url.pathname;
+---
+
+<header style="border-bottom: 0.5px solid var(--color-border); position: sticky; top: 0; z-index: 100; background: var(--color-bg);">
+  <nav class="site-nav" style="
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  ">
+    <!-- Logo / name -->
+    <a href="/" style="
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      font-size: 13px;
+      color: var(--color-text-muted);
+    ">
+      <StatusDot />
+      <span style="color: var(--color-purple);">Kevin Yang</span>
+      <span class="nav-role" style="color: var(--color-text-muted);">· AI / ML Engineer</span>
+    </a>
+
+    <!-- Links + toggle -->
+    <div class="nav-links" style="display: flex; align-items: center;">
+      {links.map(link => (
+        <a
+          href={link.href}
+          aria-current={currentPath.startsWith(link.href) ? 'page' : undefined}
+          style={`
+            font-size: 12px;
+            padding: 10px 0;
+            letter-spacing: 0.04em;
+            color: ${currentPath.startsWith(link.href)
+              ? 'var(--color-purple)'
+              : 'var(--color-text-muted)'};
+            text-decoration: none;
+          `}
+        >
+          {link.label}
+        </a>
+      ))}
+      <ThemeToggle />
+    </div>
+  </nav>
+</header>

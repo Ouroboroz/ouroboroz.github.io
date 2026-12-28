@@ -1,0 +1,68 @@
+---
+import Base from './Base.astro';
+
+interface Props {
+  title:       string;
+  description: string;
+  date:        Date;
+  tags?:       string[];
+}
+
+const { title, description, date, tags = [] } = Astro.props;
+
+const formatted = date.toLocaleDateString('en-US', {
+  day:   'numeric',
+  month: 'long',
+  year:  'numeric',
+});
+---
+
+<Base title={`${title} — Kevin Yang`} description={description}>
+  <div style="max-width: 680px; margin: 0 auto; padding: 3rem 1.5rem;">
+
+    <!-- Post header -->
+    <header style="margin-bottom: 3rem; padding-bottom: 2rem; border-bottom: 0.5px solid var(--color-border);">
+      <a href="/writing" style="
+        font-size: 11px;
+        color: var(--color-text-muted);
+        display: inline-block;
+        margin-bottom: 1.5rem;
+      ">← Writing</a>
+
+      <h1 style="
+        font-family: var(--font-serif);
+        font-size: clamp(24px, 4vw, 36px);
+        color: var(--color-purple);
+        margin-bottom: 1rem;
+        line-height: 1.15;
+      ">{title}</h1>
+
+      <p style="font-size: 13px; color: var(--color-text-body); margin-bottom: 1rem; line-height: 1.65;">
+        {description}
+      </p>
+
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <span style="font-size: 11px; color: var(--color-text-muted);">{formatted}</span>
+        {tags.length > 0 && (
+          <>
+            <span style="color: var(--color-border);">·</span>
+            <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+              {tags.map(tag => <span class="chip chip-tool">{tag}</span>)}
+            </div>
+          </>
+        )}
+      </div>
+    </header>
+
+    <!-- Post body -->
+    <article class="prose">
+      <slot />
+    </article>
+
+    <!-- Footer nav -->
+    <div style="margin-top: 4rem; padding-top: 2rem; border-top: 0.5px solid var(--color-border);">
+      <a href="/writing" style="font-size: 12px; color: var(--color-blue);">← Back to writing</a>
+    </div>
+
+  </div>
+</Base>

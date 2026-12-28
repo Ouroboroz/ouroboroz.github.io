@@ -1,0 +1,1063 @@
+---
+import Base from '../layouts/Base.astro';
+import ProjectCard from '../components/ui/ProjectCard.astro';
+import {
+  workProjects,
+  personalProjects,
+  researchProjects,
+  skills,
+  tagCategory,
+  categoryOrder,
+  categoryLabel,
+  interProjectEdges,
+  exploring,
+  conceptDescriptions,
+  tagChipClass,
+} from '../data/projects';
+
+// ── Build KG elements ────────────────────────────────────────────
+
+const allProjects = [...workProjects, ...personalProjects, ...researchProjects];
+
+const categoryOf = (tag: string) => tagCategory[tag] || 'technique';
+
+// Tag filter row: grouped by category (categoryOrder), sorted within each
+// group by how many projects use the tag — the more central skills surface first.
+const tagFrequency = new Map<string, number>();
+for (const p of allProjects) {
+  for (const t of p.tags) tagFrequency.set(t, (tagFrequency.get(t) || 0) + 1);
+}
+
+const allTagsSet = new Set(allProjects.flatMap(p => p.tags));
+
+const tagGroups = categoryOrder
+  .map(cat => ({
+    cat,
+    label: categoryLabel[cat],
+    tags: [...allTagsSet]
+      .filter(t => categoryOf(t) === cat)
+      .sort((a, b) => (tagFrequency.get(b) || 0) - (tagFrequency.get(a) || 0) || a.localeCompare(b)),
+  }))
+  .filter(g => g.tags.length > 0);
+
+const techSet    = new Set<string>();
+const conceptSet = new Set<string>();
+const catSet     = new Set<string>();
+
+for (const p of allProjects) {
+  for (const t of p.tags) { techSet.add(t); catSet.add(categoryOf(t)); }
+  for (const c of p.concepts) { conceptSet.add(c); }
+}
+
+type El = { data: Record<string, string> };
+const kgElements: El[] = [];
+
+const nodeId = (prefix: string, s: string) =>
+  `${prefix}_${s.replace(/[\s·\.#/()]+/g, '_')}`;
+
+// Kevin root
+kgElements.push({ data: {
+  id: 'kevin', label: 'Kevin', nodeType: 'person',
+  description: 'AI / ML Engineer · RA Capital',
+}});
+
+// Skill nodes (core capabilities)
+for (const skill of skills.core) {
+  const sid = nodeId('skill', skill.name);
+  kgElements.push({ data: {
+    id: sid, label: skill.name, nodeType: 'skill',
+    description: skill.tools.join(' · '),
+  }});
+  kgElements.push({ data: { source: 'kevin', target: sid, edgeType: 'HAS_SKILL', note: `Kevin specializes in ${skill.name}` } });
+}
+
+// Exploring nodes
+for (const e of exploring) {
+  const id = nodeId('exp', e.label);
+  kgElements.push({ data: { id, label: e.label, nodeType: 'exploring', description: e.description } });
+  kgElements.push({ data: { source: 'kevin', target: id, edgeType: 'EXPLORING', note: 'Currently exploring' } });
+}
+
+// Category nodes (one per tag category actually in use)
+for (const cat of catSet) {
+  kgElements.push({ data: { id: nodeId('dom', cat), label: categoryLabel[cat as keyof typeof categoryLabel] || cat, nodeType: 'domain', category: cat, description: 'Tag category' } });
+}
+
+// Technology nodes + BELONGS_TO
+for (const t of techSet) {
+  const tid = nodeId('tech', t);
+  const cat = categoryOf(t);
+  const did = nodeId('dom', cat);
+  const catLabel = categoryLabel[cat as keyof typeof categoryLabel] || cat;
+  kgElements.push({ data: { id: tid, label: t, nodeType: 'technology', domain: catLabel, category: cat } });
+  kgElements.push({ data: { source: tid, target: did, edgeType: 'BELONGS_TO', note: `${t} is a ${catLabel}` } });
+}
+
+// Concept nodes
+for (const c of conceptSet) {
+  kgElements.push({ data: {
+    id: nodeId('con', c), label: c, nodeType: 'concept',
+    description: conceptDescriptions[c] || '',
+  }});
+}
+
+// Project nodes + BUILT + USES + EMBODIES
+for (const p of allProjects) {
+  const pid = nodeId('proj', p.title);
+  kgElements.push({ data: {
+    id: pid, label: p.title, nodeType: `project_${p.type}`,
+    description: p.description,
+    link: p.link || '',
+  }});
+  kgElements.push({ data: { source: 'kevin', target: pid, edgeType: 'BUILT', note: `Kevin built ${p.title}` } });
+
+  for (const t of p.tags) {
+    kgElements.push({ data: { source: pid, target: nodeId('tech', t), edgeType: 'USES', note: `${p.title} uses ${t}` } });
+  }
+  for (const c of p.concepts) {
+    kgElements.push({ data: { source: pid, target: nodeId('con', c), edgeType: 'EMBODIES', note: `${p.title} embodies ${c}` } });
+  }
+}
+
+// Inter-project edges
+for (const e of interProjectEdges) {
+  kgElements.push({ data: {
+    source: nodeId('proj', e.from), target: nodeId('proj', e.to),
+    edgeType: e.label, note: e.note || '',
+  }});
+}
+---
+
+<Base title="Projects — Kevin Yang">
+  <div style="max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem;">
+
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; gap: 1.5rem; flex-wrap: wrap;">
+      <div>
+        <p class="section-label" style="margin-bottom: 0.5rem;">Work</p>
+        <h1 style="font-family: var(--font-serif); font-size: 2rem; color: var(--color-purple);">
+          Projects & Experience
+        </h1>
+      </div>
+      <div class="project-tools" style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-top: 0.25rem;">
+        <div style="position: relative; width: 100%;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+            style="position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--color-text-muted); pointer-events: none;">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            id="proj-search"
+            type="search"
+            aria-label="Search projects"
+            placeholder="Search…"
+            style="
+              width: 100%;
+              background: var(--color-bg-card);
+              border: 0.5px solid var(--color-border);
+              border-radius: 4px;
+              padding: 6px 10px 6px 26px;
+              font-family: var(--font-mono);
+              font-size: 12px;
+              color: var(--color-text-primary);
+              outline: none;
+            "
+          />
+        </div>
+        <div style="display: flex; gap: 8px; width: 100%;">
+        <button
+          id="kg-btn"
+          style="
+            font-family: var(--font-mono);
+            font-size: 10px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--color-text-muted);
+            background: none;
+            border: 0.5px solid var(--color-border);
+            padding: 5px 12px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: color 0.15s, border-color 0.15s;
+          "
+          onmouseover="this.style.color='var(--color-purple)';this.style.borderColor='var(--color-purple)'"
+          onmouseout="this.style.color='var(--color-text-muted)';this.style.borderColor='var(--color-border)'"
+        >
+          View as Graph
+        </button>
+        <button type="button" id="tag-toggle" class="tag-toggle" style="font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); background: none; border: 0.5px solid var(--color-border); padding: 5px 12px; border-radius: 3px; cursor: pointer;" aria-expanded="false" aria-controls="tag-filters">Filter by tag</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tag filters (grouped by category, ordered by usage within each group) -->
+    <div id="tag-filters" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 1rem;">
+      {tagGroups.map((group, gi) => (
+        <Fragment>
+          {gi > 0 && <span aria-hidden="true" style="width: 1px; align-self: stretch; background: var(--color-border);"></span>}
+          {group.tags.map(tag => (
+            <button type="button" class={`chip ${tagChipClass(tag)} tag-filter-btn`} data-tag={tag} aria-pressed="false">{tag}</button>
+          ))}
+        </Fragment>
+      ))}
+    </div>
+
+    <p style="min-height: 1.7em; font-size: 12px; margin-bottom: 1rem;">
+      <span id="filter-status" role="status"></span>
+      <button type="button" id="filter-clear" hidden style="background: none; border: none; padding: 0 0 0 8px; font: inherit; color: var(--color-blue); cursor: pointer;">Clear</button>
+    </p>
+
+    <!-- Work Projects -->
+    <section style="margin-bottom: 3rem;">
+      <h2 class="section-label" style="margin-bottom: 0.25rem;">Work Projects</h2>
+      {workProjects.map(p => (
+        <div class="project-item" data-title={p.title} data-desc={p.description} data-tags={p.tags.join('|')}>
+          <ProjectCard {...p} />
+        </div>
+      ))}
+    </section>
+
+    <!-- Research -->
+    <section style="margin-bottom: 3rem; padding-top: 2rem; border-top: 0.5px solid var(--color-border);">
+      <h2 class="section-label" style="margin-bottom: 0.25rem;">Research</h2>
+      {researchProjects.map(p => (
+        <div class="project-item" data-title={p.title} data-desc={p.description} data-tags={p.tags.join('|')}>
+          <ProjectCard {...p} />
+        </div>
+      ))}
+    </section>
+
+    <!-- Personal Projects -->
+    <section style="margin-bottom: 3rem; padding-top: 2rem; border-top: 0.5px solid var(--color-border);">
+      <h2 class="section-label" style="margin-bottom: 0.25rem;">Personal Projects</h2>
+      {personalProjects.map(p => (
+        <div class="project-item" data-title={p.title} data-desc={p.description} data-tags={p.tags.join('|')}>
+          <ProjectCard {...p} />
+        </div>
+      ))}
+    </section>
+
+  </div>
+</Base>
+
+<script>
+  var searchInput = document.getElementById('proj-search');
+  var tagButtons   = document.querySelectorAll('.tag-filter-btn');
+  var items        = document.querySelectorAll('.project-item');
+
+  var statusEl     = document.getElementById('filter-status');
+  var clearBtn     = document.getElementById('filter-clear');
+  var tagToggle    = document.getElementById('tag-toggle');
+  var tagFilters   = document.getElementById('tag-filters');
+
+  var activeTags = new Set();
+
+  function applyFilters() {
+    var q = searchInput.value.trim().toLowerCase();
+    var filtering = activeTags.size > 0 || q !== '';
+    var count = 0;
+
+    items.forEach(function (item) {
+      var tags = (item.dataset.tags || '').split('|');
+      var matchesTags = activeTags.size === 0 || tags.some(function (t) { return activeTags.has(t); });
+      var haystack = (item.dataset.title + ' ' + item.dataset.desc + ' ' + item.dataset.tags).toLowerCase();
+      var matchesSearch = q === '' || haystack.indexOf(q) !== -1;
+      var matches = matchesTags && matchesSearch;
+      if (matches) count++;
+      item.classList.toggle('dimmed', filtering && !matches);
+    });
+    statusEl.textContent = !filtering ? '' : count === 0 ? 'No projects match.' : count + ' of ' + items.length + ' projects match';
+    clearBtn.hidden = !filtering;
+  }
+
+  if (searchInput) searchInput.addEventListener('input', applyFilters);
+  tagButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var tag = btn.dataset.tag;
+      if (activeTags.has(tag)) {
+        activeTags.delete(tag);
+        btn.classList.remove('active');
+      } else {
+        activeTags.add(tag);
+        btn.classList.add('active');
+      }
+      btn.setAttribute('aria-pressed', String(activeTags.has(tag)));
+      applyFilters();
+    });
+  });
+
+  clearBtn.addEventListener('click', function () {
+    searchInput.value = '';
+    activeTags.clear();
+    tagButtons.forEach(function (btn) {
+      btn.classList.remove('active');
+      btn.setAttribute('aria-pressed', 'false');
+    });
+    applyFilters();
+  });
+
+  // Links from the home page graph: ?tag=RAG filters, ?project=RalphGAN scrolls to it.
+  var params = new URLSearchParams(location.search);
+  tagButtons.forEach(function (btn) { if (btn.dataset.tag === params.get('tag')) btn.click(); });
+  if (params.has('project')) window.showProject(params.get('project'));
+
+  tagToggle.addEventListener('click', function () { setTagsOpen(!tagFilters.classList.contains('open')); });
+
+  function setTagsOpen(open) {
+    tagFilters.classList.toggle('open', open);
+    tagToggle.setAttribute('aria-expanded', String(open));
+    tagToggle.textContent = open ? 'Hide tags' : 'Filter by tag';
+  }
+  if (activeTags.size > 0) setTagsOpen(true);
+</script>
+
+<!-- ── KG Modal ──────────────────────────────────────────────── -->
+<div
+  id="kg-modal"
+  role="dialog"
+  aria-label="Knowledge graph of projects and skills"
+  style="
+    display: none;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 50;
+    background: var(--color-bg);
+    flex-direction: column;
+    padding: 1.5rem 2rem 1rem;
+  "
+>
+  <!-- Modal header — constrained to the page's own content width, like the projects list above it -->
+  <div class="kg-header" style="max-width: 860px; width: 100%; margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; flex-shrink: 0; gap: 2rem;">
+    <div class="kg-title">
+      <span class="section-label">Knowledge Graph</span>
+      <p style="font-size: 11px; color: var(--color-text-muted); margin-top: 3px;">
+        Drag, zoom, or click a project
+      </p>
+    </div>
+
+    <!-- Two-row legend — label sits in its own non-wrapping column so any
+         wrapped chips indent under the content column, not back to the
+         far-left edge of the whole row. -->
+    <div class="kg-legend" style="display: flex; flex-direction: column; gap: 6px; flex: 1;">
+      <div style="display: flex; align-items: flex-start; gap: 10px;">
+        <span style="font-size: 9px; font-family: var(--font-mono); color: var(--color-text-muted); letter-spacing: 0.06em; text-transform: uppercase; width: 36px; flex-shrink: 0; padding-top: 3px;">Nodes</span>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <button type="button" aria-pressed="false" id="leg-work"      style="font-size: 11px; font-family: var(--font-mono); padding: 2px 8px; border-radius: 2px;">Work</button>
+          <button type="button" aria-pressed="false" id="leg-personal"  style="font-size: 11px; font-family: var(--font-mono); padding: 2px 8px; border-radius: 2px;">Personal</button>
+          <button type="button" aria-pressed="false" id="leg-research"  style="font-size: 11px; font-family: var(--font-mono); padding: 2px 8px; border-radius: 2px;">Research</button>
+          <button type="button" aria-pressed="false" id="leg-skill"     style="font-size: 11px; font-family: var(--font-mono); padding: 2px 8px; border-radius: 2px; font-weight: 500;">Skill</button>
+          <button type="button" aria-pressed="false" id="leg-concept"   style="font-size: 11px; font-family: var(--font-mono); padding: 2px 8px; border-radius: 2px;">Concept</button>
+          <button type="button" aria-pressed="false" id="leg-exploring" class="kg-row-secondary" style="font-size: 11px; font-family: var(--font-mono); padding: 2px 8px; border-radius: 2px;">Exploring</button>
+        </div>
+      </div>
+      <div class="kg-row-secondary" style="display: flex; align-items: flex-start; gap: 10px;">
+        <span style="font-size: 9px; font-family: var(--font-mono); color: var(--color-text-muted); letter-spacing: 0.06em; text-transform: uppercase; width: 36px; flex-shrink: 0; padding-top: 3px;">Tags</span>
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <button type="button" aria-pressed="false" id="leg-cat-model"     style="font-size: 11px; font-family: var(--font-mono); padding: 2px 8px; border-radius: 2px;">Model/AI</button>
+          <button type="button" aria-pressed="false" id="leg-cat-language"  style="font-size: 11px; font-family: var(--font-mono); padding: 2px 8px; border-radius: 2px;">Language</button>
+          <button type="button" aria-pressed="false" id="leg-cat-framework" style="font-size: 11px; font-family: var(--font-mono); padding: 2px 8px; border-radius: 2px;">Framework</button>
+          <button type="button" aria-pressed="false" id="leg-cat-infra"     style="font-size: 11px; font-family: var(--font-mono); padding: 2px 8px; border-radius: 2px;">Infra</button>
+          <button type="button" aria-pressed="false" id="leg-cat-technique" style="font-size: 11px; font-family: var(--font-mono); padding: 2px 8px; border-radius: 2px;">Technique</button>
+        </div>
+      </div>
+      <div class="kg-row-secondary" style="display: flex; align-items: flex-start; gap: 14px;">
+        <span style="font-size: 9px; font-family: var(--font-mono); color: var(--color-text-muted); letter-spacing: 0.06em; text-transform: uppercase; width: 36px; flex-shrink: 0; padding-top: 3px;">Edges</span>
+        <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+          <button type="button" aria-pressed="false" id="leg-built"     style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-family:var(--font-mono);"><span id="leg-built-line"    style="display:block;width:18px;height:1.5px;"></span>Built</button>
+          <button type="button" aria-pressed="false" id="leg-uses"      style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-family:var(--font-mono);"><span id="leg-uses-line"     style="display:block;width:18px;height:1px;"></span>Uses</button>
+          <button type="button" aria-pressed="false" id="leg-embodies"  style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-family:var(--font-mono);"><span id="leg-emb-line"      style="display:block;width:18px;height:1px;"></span>Embodies</button>
+          <button type="button" aria-pressed="false" id="leg-belongs"   style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-family:var(--font-mono);"><span id="leg-bel-line"      style="display:block;width:18px;height:1px;"></span>Belongs To</button>
+          {interProjectEdges.length > 0 && <Fragment>
+          <button type="button" aria-pressed="false" id="leg-extends"   style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-family:var(--font-mono);"><span id="leg-ext-line"      style="display:block;width:18px;border-top:1.5px dashed transparent;"></span>Extends</button>
+          <button type="button" aria-pressed="false" id="leg-inspired"  style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-family:var(--font-mono);"><span id="leg-ins-line"      style="display:block;width:18px;border-top:1px dotted transparent;"></span>Inspired By</button>
+          </Fragment>}
+          <button type="button" aria-pressed="false" id="leg-exp-edge"  style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-family:var(--font-mono);"><span id="leg-expE-line"     style="display:block;width:18px;border-top:1px dashed transparent;"></span>Exploring</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings + Close — grouped so the two icon buttons center on each
+         other regardless of their differing font sizes, instead of each
+         independently top-aligning to the (taller) legend column next to them. -->
+    <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+      <div style="position: relative;">
+        <button id="kg-settings-btn" title="Tune the force simulation" aria-label="Graph settings" style="min-width:40px;min-height:40px;font-family:var(--font-mono);font-size:14px;color:var(--color-text-muted);background:none;border:none;cursor:pointer;padding:0 4px;line-height:1;">⚙</button>
+        <div id="kg-settings-panel" style="display:none; position:absolute; top:42px; right:0; z-index:20; width:190px; background:var(--color-bg-card); border:0.5px solid var(--color-border); border-radius:6px; padding:12px 14px; box-shadow:0 4px 16px rgba(0,0,0,0.15);">
+          <p style="font-size:9px; color:var(--color-text-muted); letter-spacing:0.06em; text-transform:uppercase; margin-bottom:10px;">Force Simulation</p>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <label style="font-size:10px; color:var(--color-text-body); display:flex; flex-direction:column; gap:4px;">
+              Repulsion
+              <input id="kg-slider-charge" type="range" min="-900" max="-100" step="10" style="width:100%;" />
+            </label>
+            <label style="font-size:10px; color:var(--color-text-body); display:flex; flex-direction:column; gap:4px;">
+              Link distance
+              <input id="kg-slider-distance" type="range" min="40" max="320" step="10" style="width:100%;" />
+            </label>
+            <label style="font-size:10px; color:var(--color-text-body); display:flex; flex-direction:column; gap:4px;">
+              Link stiffness
+              <input id="kg-slider-strength" type="range" min="0" max="1" step="0.05" style="width:100%;" />
+            </label>
+            <label style="font-size:10px; color:var(--color-text-body); display:flex; flex-direction:column; gap:4px;">
+              Fluidity
+              <input id="kg-slider-decay" type="range" min="0.02" max="0.6" step="0.02" style="width:100%;" />
+            </label>
+            <button id="kg-settings-reset" type="button" style="font-size:10px; color:var(--color-blue); background:none; border:none; cursor:pointer; text-align:left; padding:2px 0 0;">Reset to defaults</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="kg-close" aria-label="Close graph" style="min-width:40px;min-height:40px;font-family:var(--font-mono);font-size:18px;color:var(--color-text-muted);background:none;border:none;cursor:pointer;padding:0 4px;line-height:1;">×</button>
+    </div>
+  </div>
+
+  <!-- Canvas — full page width, unconstrained, so the graph has room to spread out -->
+  <div
+    id="cy"
+    style="
+      flex: 1;
+      border: 0.5px solid var(--color-border);
+      border-radius: 4px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    "
+  ></div>
+  <p id="kg-error" role="alert" style="display: none; text-align: center; font-size: 12px; color: var(--color-text-body); padding: 1rem;">
+    Couldn't load the graph. Close this and try again.
+  </p>
+</div>
+
+<script is:inline define:vars={{ kgElements }}>
+  const btn      = document.getElementById('kg-btn');
+  const modal    = document.getElementById('kg-modal');
+  const closeBtn = document.getElementById('kg-close');
+
+  let graphInstance      = null;
+  let scriptLoaded       = false;
+  let openCount          = 0; // identifies the latest open, see openModal()
+  let mouseListenerBound = false;
+  // Shared across every initGraph() call (not re-declared per-call) — the
+  // mousemove listener that writes these is only ever bound once, so the
+  // tooltip code reading them must always be looking at the same variables.
+  let mouseX = 0, mouseY = 0;
+
+  // Physics defaults — more repulsion and a looser link than d3's defaults
+  // so the graph doesn't clump into a dense knot.
+  const DEFAULT_CHARGE         = -550;
+  const DEFAULT_LINK_DISTANCE  = 160;
+  const DEFAULT_LINK_STRENGTH  = 0.25;
+  const DEFAULT_VELOCITY_DECAY = 0.25;
+
+  const v = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  function loadScript(src, integrity) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src; s.integrity = integrity; s.crossOrigin = 'anonymous';
+      s.onload = resolve; s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  // ── Canvas shape paths (no fill/stroke — caller decides) ──────────
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  // ── Legend-as-filter ───────────────────────────────────────────────
+  // Click a legend chip to dim everything that doesn't match it. Node-type
+  // and category filters both narrow the node set (OR'd together); an edge
+  // is focused if its own type is selected, or if either endpoint is.
+  const LEGEND_FILTERS = {
+    'leg-work':           { kind: 'nodeType', value: 'project_work' },
+    'leg-personal':       { kind: 'nodeType', value: 'project_personal' },
+    'leg-research':       { kind: 'nodeType', value: 'project_research' },
+    'leg-skill':          { kind: 'nodeType', value: 'skill' },
+    'leg-concept':        { kind: 'nodeType', value: 'concept' },
+    'leg-exploring':      { kind: 'nodeType', value: 'exploring' },
+    'leg-cat-model':      { kind: 'category', value: 'model' },
+    'leg-cat-language':   { kind: 'category', value: 'language' },
+    'leg-cat-framework':  { kind: 'category', value: 'framework' },
+    'leg-cat-infra':      { kind: 'category', value: 'infra' },
+    'leg-cat-technique':  { kind: 'category', value: 'technique' },
+    'leg-built':          { kind: 'edgeType', value: 'BUILT' },
+    'leg-uses':           { kind: 'edgeType', value: 'USES' },
+    'leg-embodies':       { kind: 'edgeType', value: 'EMBODIES' },
+    'leg-belongs':        { kind: 'edgeType', value: 'BELONGS_TO' },
+    'leg-extends':        { kind: 'edgeType', value: 'EXTENDS' },
+    'leg-inspired':       { kind: 'edgeType', value: 'INSPIRED_BY' },
+    'leg-exp-edge':       { kind: 'edgeType', value: 'EXPLORING' },
+  };
+
+  const activeNodeTypeFilters = new Set();
+  const activeCategoryFilters = new Set();
+  const activeEdgeTypeFilters = new Set();
+
+  function withAlpha(hex, alpha) {
+    const h = hex.replace('#', '');
+    const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+    const n = parseInt(full, 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function isNodeFocused(node) {
+    if (activeNodeTypeFilters.size === 0 && activeCategoryFilters.size === 0) return true;
+    if (activeNodeTypeFilters.has(node.nodeType)) return true;
+    if (node.category && activeCategoryFilters.has(node.category)) return true;
+    return false;
+  }
+
+  function isLinkFocused(link) {
+    if (activeNodeTypeFilters.size === 0 && activeCategoryFilters.size === 0 && activeEdgeTypeFilters.size === 0) return true;
+    if (activeEdgeTypeFilters.has(link.edgeType)) return true;
+    const s = link.source, t = link.target;
+    if (s && typeof s === 'object' && isNodeFocused(s)) return true;
+    if (t && typeof t === 'object' && isNodeFocused(t)) return true;
+    return false;
+  }
+
+  function resetLegendFilters() {
+    activeNodeTypeFilters.clear();
+    activeCategoryFilters.clear();
+    activeEdgeTypeFilters.clear();
+    Object.keys(LEGEND_FILTERS).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.style.boxShadow = 'none'; el.setAttribute('aria-pressed', 'false'); }
+    });
+  }
+
+  let legendBound = false;
+  function bindLegendFilters() {
+    if (legendBound) return;
+    legendBound = true;
+    Object.entries(LEGEND_FILTERS).forEach(([id, f]) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.cursor = 'pointer';
+      el.addEventListener('click', () => {
+        const set = f.kind === 'nodeType' ? activeNodeTypeFilters : f.kind === 'category' ? activeCategoryFilters : activeEdgeTypeFilters;
+        if (set.has(f.value)) {
+          set.delete(f.value);
+          el.style.boxShadow = 'none';
+        } else {
+          set.add(f.value);
+          el.style.boxShadow = '0 0 0 1.5px currentColor';
+        }
+        el.setAttribute('aria-pressed', String(set.has(f.value)));
+      });
+    });
+  }
+
+  function initGraph() {
+    // Fresh state each open: no lingering legend filters or slider drift.
+    resetLegendFilters();
+    if (graphInstance) graphInstance._destructor(); // stop the previous graph's loop
+
+    // Not enough room for everything on small screens: show projects, skills
+    // and concepts only.
+    const small = window.innerWidth <= 820;
+
+    const purple    = v('--color-purple');
+    const blue      = v('--color-blue');
+    const emerald   = v('--color-emerald');
+    const amber     = v('--color-amber');
+    const rose      = v('--color-rose');
+    const teal      = v('--color-teal');
+    const purpleBg  = v('--color-purple-bg');
+    const blueBg    = v('--color-blue-bg');
+    const emeraldBg = v('--color-emerald-bg');
+    const amberBg   = v('--color-amber-bg');
+    const roseBg    = v('--color-rose-bg');
+    const tealBg    = v('--color-teal-bg');
+    const textMuted = v('--color-text-muted');
+    const textBody  = v('--color-text-body');
+    const border    = v('--color-border');
+    const bgCard    = v('--color-bg-card');
+    const bg        = v('--color-bg');
+    const onAccent  = v('--color-on-accent');
+
+    // One color per tag category — same taxonomy as the /projects tag chips.
+    const CATEGORY_COLOR = {
+      model:     { fill: emeraldBg, text: emerald,   border: emerald },
+      language:  { fill: purpleBg,  text: purple,    border: purple },
+      framework: { fill: amberBg,   text: amber,     border: amber },
+      infra:     { fill: blueBg,    text: blue,      border: blue },
+      technique: { fill: bgCard,    text: textMuted, border: border },
+    };
+
+    // Edge colors (distinct palette)
+    const edgeBuilt    = v('--color-edge-built');
+    const edgeUses     = v('--color-edge-uses');
+    const edgeSemantic = v('--color-edge-semantic');
+    const edgeCategory = v('--color-edge-category');
+    const edgeEvolution= v('--color-edge-evolution');
+    const edgeExploring= v('--color-edge-exploring');
+
+    // Legend — node chips
+    [
+      ['leg-work',        { background: blue,      color: onAccent,    border: 'none' }],
+      ['leg-personal',    { background: emerald,   color: onAccent,    border: 'none' }],
+      ['leg-research',    { background: roseBg,   color: rose,      border: `0.5px solid ${rose}` }],
+      ['leg-skill',       { background: roseBg,   color: rose,      border: `0.5px solid ${rose}` }],
+      ['leg-concept',     { background: tealBg,   color: teal,      border: `0.5px solid ${teal}` }],
+      ['leg-exploring',   { background: purpleBg,  color: purple,    border: `0.5px dashed ${purple}` }],
+      ['leg-cat-model',     { background: emeraldBg, color: emerald,   border: `0.5px solid ${emerald}` }],
+      ['leg-cat-language',  { background: purpleBg,  color: purple,    border: `0.5px solid ${purple}` }],
+      ['leg-cat-framework', { background: amberBg,   color: amber,     border: `0.5px solid ${amber}` }],
+      ['leg-cat-infra',     { background: blueBg,    color: blue,      border: `0.5px solid ${blue}` }],
+      ['leg-cat-technique', { background: bgCard,    color: textMuted, border: `0.5px solid ${border}` }],
+    ].forEach(([id, s]) => {
+      const el = document.getElementById(id);
+      if (el) Object.assign(el.style, s);
+    });
+
+    // Legend — edge lines + text color
+    [
+      ['leg-built',    'leg-built-line',  edgeBuilt,     { height: '3px', background: edgeBuilt }],
+      ['leg-uses',     'leg-uses-line',   edgeUses,      { height: '3px', background: edgeUses }],
+      ['leg-embodies', 'leg-emb-line',    edgeSemantic,  { height: '3px', background: edgeSemantic }],
+      ['leg-belongs',  'leg-bel-line',    edgeCategory,  { height: '3px', background: edgeCategory }],
+      ['leg-extends',  'leg-ext-line',    edgeEvolution, { borderTopColor: edgeEvolution }],
+      ['leg-inspired', 'leg-ins-line',    edgeEvolution, { borderTopColor: edgeEvolution }],
+      ['leg-exp-edge', 'leg-expE-line',   edgeExploring, { borderTopColor: edgeExploring }],
+    ].forEach(([parentId, lineId, , lineStyle]) => {
+      const parent = document.getElementById(parentId);
+      const line   = document.getElementById(lineId);
+      if (parent) parent.style.color = textBody;
+      if (line)   Object.assign(line.style, lineStyle);
+    });
+
+    // ── Node style lookup — plain rect/ellipse only (shape variety read as
+    // noisy/broken at this size — rose/teal still carry the identity split
+    // that used to collide: skill+research=rose, concept=teal). ──────
+    const NODE = {
+      person:           { fill: purple,    text: onAccent,    border: null,    shape: 'ellipse', bold: true,  size: 1.4 },
+      skill:            { fill: roseBg,   text: rose,       border: rose,    shape: 'rect',    bold: true,  size: 1.05 },
+      project_work:     { fill: blue,      text: onAccent,    border: null,    shape: 'rect' },
+      project_personal: { fill: emerald,   text: onAccent,    border: null,    shape: 'rect' },
+      project_research: { fill: roseBg,   text: rose,       border: rose,    shape: 'rect' },
+      technology:       { fill: bgCard,    text: textMuted, border: border,  shape: 'ellipse', size: 0.85 },
+      domain:           { fill: blueBg,    text: blue,      border: blue,    shape: 'rect',    bold: true },
+      concept:          { fill: tealBg,   text: teal,       border: teal,    shape: 'ellipse' },
+      exploring:        { fill: purpleBg,  text: purple,    border: purple,  shape: 'ellipse', dashed: true },
+    };
+
+    // ── Edge style lookup ──────────────────────────────────────────
+    const EDGE = {
+      BUILT:       { color: edgeBuilt,    width: 1.5, dash: null },
+      HAS_SKILL:   { color: edgeSemantic, width: 1.2, dash: null },
+      EMBODIES:    { color: edgeSemantic, width: 1,   dash: null },
+      BELONGS_TO:  { color: edgeCategory, width: 0.8, dash: null },
+      USES:        { color: edgeUses,     width: 0.5, dash: null },
+      EXTENDS:     { color: edgeEvolution,width: 1.5, dash: [5, 3] },
+      INSPIRED_BY: { color: edgeEvolution,width: 1,   dash: [2, 4] },
+      EXPLORING:   { color: edgeExploring,width: 0.8, dash: [6, 4] },
+    };
+
+    // ── Canvas node painter ────────────────────────────────────────
+    function styleFor(node) {
+      const base = NODE[node.nodeType] || NODE.technology;
+      const catColor = (node.nodeType === 'technology' || node.nodeType === 'domain') && CATEGORY_COLOR[node.category];
+      return catColor ? { ...base, fill: catColor.fill, text: catColor.text, border: catColor.border } : base;
+    }
+
+    // Draws (but doesn't fill/stroke) the path for a node's shape at (cx,cy)
+    // sized w×h. Caller sets fillStyle/strokeStyle and calls fill()/stroke().
+    function shapePath(shape, ctx, cx, cy, w, h, r) {
+      if (shape === 'rect') {
+        roundRect(ctx, cx - w / 2, cy - h / 2, w, h, r);
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, w / 2, h / 2, 0, 0, Math.PI * 2);
+      }
+    }
+
+    // On-screen label scale: full size once zoomed in, smaller when zoomed out
+    // so labels don't bury each other in the whole-graph view.
+    const labelScale = gs => Math.min(1, Math.max(small ? 0.8 : 0.85, gs * 1.3));
+
+    function paintNode(node, ctx, gs) {
+      const s      = styleFor(node);
+      const sc     = (s.size || 1) * labelScale(gs);
+      const fs     = (11 * sc) / gs;
+      ctx.font     = `${s.bold ? '600 ' : ''}${fs}px Geist Mono, monospace`;
+
+      const tw = ctx.measureText(node.label).width;
+      const px = (8 * sc) / gs;
+      const py = (5 * sc) / gs;
+      const w  = tw + px * 2;
+      const h  = fs + py * 2;
+      const r  = 6 / gs;
+      const focused = isNodeFocused(node);
+
+      ctx.save();
+      ctx.globalAlpha = focused ? 1 : 0.15;
+
+      ctx.fillStyle = s.fill;
+      shapePath(s.shape, ctx, node.x, node.y, w, h, r);
+      ctx.fill();
+
+      if (s.border) {
+        ctx.strokeStyle = s.border;
+        ctx.lineWidth   = 0.5 / gs;
+        if (s.dashed) ctx.setLineDash([3 / gs, 2 / gs]);
+        shapePath(s.shape, ctx, node.x, node.y, w, h, r);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle    = s.text;
+      ctx.fillText(node.label, node.x, node.y);
+      ctx.restore();
+    }
+
+    function paintHitArea(node, color, ctx, gs) {
+      const s   = NODE[node.nodeType] || NODE.technology;
+      const sc  = (s.size || 1) * labelScale(gs);
+      const fs  = (11 * sc) / gs;
+      ctx.font  = `${fs}px Geist Mono, monospace`;
+      const tw  = ctx.measureText(node.label).width;
+      const px  = (8 * sc) / gs;
+      const py  = (5 * sc) / gs;
+      const w   = tw + px * 2 + 4 / gs;
+      const h   = fs + py * 2 + 4 / gs;
+      ctx.fillStyle = color;
+      ctx.fillRect(node.x - w / 2, node.y - h / 2, w, h);
+    }
+
+    // ── Tooltip helpers (tooltip DOM appended after ForceGraph mounts) ──
+    let tooltip = null;
+
+    function showTooltip(html) {
+      if (!tooltip) return;
+      tooltip.innerHTML = html;
+      tooltip.style.display = 'block';
+      const container = document.getElementById('cy');
+      const tw = tooltip.offsetWidth  || 200;
+      const th = tooltip.offsetHeight || 60;
+      const cw = container.offsetWidth;
+      const ch = container.offsetHeight;
+      const offset = 12;
+      let x = mouseX + offset;
+      let y = mouseY + offset;
+      if (x + tw > cw - 4) x = mouseX - tw - offset;
+      if (y + th > ch - 4) y = mouseY - th - offset;
+      tooltip.style.left = Math.max(4, x) + 'px';
+      tooltip.style.top  = Math.max(4, y) + 'px';
+    }
+
+    function hideTooltip() { if (tooltip) tooltip.style.display = 'none'; }
+
+    function nodeTooltipHtml(node) {
+      const type = node.nodeType;
+      const muted = `color:${textMuted}`;
+      if (type === 'person') {
+        return `<span style="${muted};font-size:9px;text-transform:uppercase;letter-spacing:.06em;">Engineer</span><br><strong>${node.label}</strong><br>${node.description || ''}`;
+      }
+      if (type === 'project_work' || type === 'project_personal' || type === 'project_research') {
+        const kind = type === 'project_work' ? 'Work' : type === 'project_personal' ? 'Personal' : 'Research';
+        let html = `<span style="${muted};font-size:9px;text-transform:uppercase;letter-spacing:.06em;">${kind} Project</span><br><strong>${node.label}</strong>`;
+        if (node.description) html += `<br><span style="font-size:10px;color:${textBody}">${node.description}</span>`;
+        html += `<br><span style="font-size:10px;color:${blue}">Click to go to this project</span>`;
+        return html;
+      }
+      if (type === 'technology') {
+        return `<span style="${muted};font-size:9px;text-transform:uppercase;letter-spacing:.06em;">Technology</span><br><strong>${node.label}</strong>${node.domain ? `<br><span style="font-size:10px;color:${textMuted}">${node.domain}</span>` : ''}`;
+      }
+      if (type === 'domain') {
+        return `<span style="${muted};font-size:9px;text-transform:uppercase;letter-spacing:.06em;">Category</span><br><strong>${node.label}</strong>`;
+      }
+      if (type === 'concept') {
+        return `<span style="${muted};font-size:9px;text-transform:uppercase;letter-spacing:.06em;">Concept</span><br><strong>${node.label}</strong>${node.description ? `<br><span style="font-size:10px;color:${textBody}">${node.description}</span>` : ''}`;
+      }
+      if (type === 'exploring') {
+        return `<span style="${muted};font-size:9px;text-transform:uppercase;letter-spacing:.06em;">Exploring</span><br><strong>${node.label}</strong>${node.description ? `<br><span style="font-size:10px;color:${textBody}">${node.description}</span>` : ''}`;
+      }
+      return `<strong>${node.label}</strong>`;
+    }
+
+    function linkTooltipHtml(link) {
+      const muted = `color:${textMuted}`;
+      const edgeColor = (EDGE[link.edgeType] || EDGE.USES).color;
+      const srcLabel = typeof link.source === 'object' ? link.source.label : link.source;
+      const tgtLabel = typeof link.target === 'object' ? link.target.label : link.target;
+      let html = `<span style="${muted};font-size:9px;text-transform:uppercase;letter-spacing:.06em;">Edge</span><br><strong style="color:${edgeColor}">${link.edgeType || 'USES'}</strong>`;
+      html += `<br><span style="font-size:10px;color:${textMuted}">${srcLabel} → ${tgtLabel}</span>`;
+      if (link.note) html += `<br><span style="font-size:10px;color:${textBody};margin-top:2px;display:block">${link.note}</span>`;
+      return html;
+    }
+
+    // ── Build graph data ───────────────────────────────────────────
+    const nodes = kgElements
+      .filter(el => el.data.nodeType && !(small && ['technology', 'domain', 'exploring'].includes(el.data.nodeType)))
+      .map(el => ({
+        id:          el.data.id,
+        label:       el.data.label,
+        nodeType:    el.data.nodeType,
+        description: el.data.description || '',
+        domain:      el.data.domain      || '',
+        category:    el.data.category    || '',
+        link:        el.data.link        || '',
+      }));
+    const shown = new Set(nodes.map(n => n.id));
+    nodes.push(nodes.shift()); // draw Kevin last, so the center stays on top
+
+    const links = kgElements
+      .filter(el => el.data.source && shown.has(el.data.source) && shown.has(el.data.target))
+      .map(el => ({
+        source:   el.data.source,
+        target:   el.data.target,
+        edgeType: el.data.edgeType || 'USES',
+        note:     el.data.note    || '',
+      }));
+
+    // ── Init force-graph ───────────────────────────────────────────
+    const container = document.getElementById('cy');
+
+    graphInstance = ForceGraph()(container)
+      .width(container.offsetWidth)
+      .height(container.offsetHeight)
+      .graphData({ nodes, links })
+      .nodeId('id')
+      .nodeCanvasObject((node, ctx, gs) => paintNode(node, ctx, gs))
+      .nodePointerAreaPaint((node, color, ctx, gs) => paintHitArea(node, color, ctx, gs))
+      .onNodeHover(node => node ? showTooltip(nodeTooltipHtml(node)) : hideTooltip())
+      .onNodeClick(node => { if (node.nodeType.startsWith('project_')) { closeModal(); showProject(node.label); } })
+      .showPointerCursor(obj => !!obj && !!obj.nodeType && obj.nodeType.startsWith('project_'))
+      .onNodeDragEnd(node => { node.fx = null; node.fy = null; })
+      .linkColor(link => {
+        const base = (EDGE[link.edgeType] || EDGE.USES).color;
+        return isLinkFocused(link) ? base : withAlpha(base, 0.1);
+      })
+      .linkWidth(link => {
+        const w = (EDGE[link.edgeType] || EDGE.USES).width;
+        return isLinkFocused(link) ? w : w * 0.6;
+      })
+      .linkLineDash(link => (EDGE[link.edgeType] || EDGE.USES).dash)
+      .linkDirectionalArrowLength(4)
+      .linkDirectionalArrowRelPos(1)
+      .linkDirectionalArrowColor(link => (EDGE[link.edgeType] || EDGE.USES).color)
+      .onLinkHover(link => link ? showTooltip(linkTooltipHtml(link)) : hideTooltip())
+      .linkCurvature(0.08)
+      .backgroundColor('transparent')
+      .d3VelocityDecay(DEFAULT_VELOCITY_DECAY)
+      .warmupTicks(120) // spread the layout out before the first paint
+      .cooldownTime(Infinity);
+
+    graphInstance.d3Force('charge').strength(DEFAULT_CHARGE);
+    graphInstance.d3Force('link').distance(DEFAULT_LINK_DISTANCE).strength(DEFAULT_LINK_STRENGTH);
+
+    // Shape the layout to the canvas: squeeze the short axis so the graph
+    // spreads along the long one instead of settling into a circle.
+    const aspect = container.offsetWidth / container.offsetHeight;
+    graphInstance.d3Force('aspect', alpha => {
+      for (const n of nodes) {
+        if (aspect > 1) n.vy -= n.y * alpha * 0.045 * Math.min(aspect - 1, 1.5);
+        else            n.vx -= n.x * alpha * 0.045 * Math.min(1 / aspect - 1, 1.5);
+      }
+    });
+
+    // Fit once, on the first live tick: warmupTicks has already spread the
+    // layout out by then, however slow the device is.
+    let fitted = false;
+    graphInstance.onEngineTick(() => {
+      if (fitted) return;
+      fitted = true;
+      graphInstance.zoomToFit(300, small ? 85 : 70);
+    });
+
+    // Settings panel sliders reflect the physics state fresh each open.
+    const sliderCharge   = document.getElementById('kg-slider-charge');
+    const sliderDistance = document.getElementById('kg-slider-distance');
+    const sliderStrength = document.getElementById('kg-slider-strength');
+    const sliderDecay    = document.getElementById('kg-slider-decay');
+    if (sliderCharge)   sliderCharge.value   = DEFAULT_CHARGE;
+    if (sliderDistance) sliderDistance.value = DEFAULT_LINK_DISTANCE;
+    if (sliderStrength) sliderStrength.value = DEFAULT_LINK_STRENGTH;
+    if (sliderDecay)    sliderDecay.value    = DEFAULT_VELOCITY_DECAY;
+
+    // Append tooltip AFTER ForceGraph mounts (it clears the container first)
+    tooltip = document.createElement('div');
+    Object.assign(tooltip.style, {
+      position: 'absolute', pointerEvents: 'none', display: 'none',
+      background: bgCard, border: `0.5px solid ${border}`,
+      borderRadius: '4px', padding: '8px 10px',
+      fontFamily: 'Geist Mono, monospace', fontSize: '11px',
+      color: textBody, lineHeight: '1.6', maxWidth: '240px',
+      zIndex: '10', boxShadow: '0 2px 8px rgba(0,0,0,0.12)',
+    });
+    container.style.position = 'relative';
+    container.appendChild(tooltip);
+
+    // Only bind once — this listener's closure is rebuilt fresh on every
+    // initGraph() call, but the DOM element it's attached to isn't, so a
+    // second bind here would stack duplicate listeners on repeat opens.
+    if (!mouseListenerBound) {
+      const track = e => {
+        const rect = container.getBoundingClientRect();
+        mouseX = e.clientX - rect.left;
+        mouseY = e.clientY - rect.top;
+      };
+      // Capture, so a tap's position is known before the graph handles it.
+      container.addEventListener('pointermove', track, true);
+      container.addEventListener('pointerdown', track, true);
+      mouseListenerBound = true;
+    }
+  }
+
+  function positionModal() {
+    modal.style.top = document.querySelector('header').offsetHeight + 'px';
+  }
+
+  // Keep keyboard focus out of the page hidden behind the graph.
+  function setBehindInert(on) {
+    document.getElementById('main').inert = on;
+    document.querySelector('footer').inert = on;
+  }
+
+  // Scroll to a project's card and mark it. Also used by ?project= links.
+  function showProject(title) {
+    document.querySelectorAll('.project-item').forEach(item => {
+      const match = item.dataset.title === title;
+      item.classList.toggle('spotlight', match);
+      if (match) item.scrollIntoView({ block: 'center' });
+    });
+  }
+  window.showProject = showProject;
+
+  async function openModal() {
+    const thisOpen = ++openCount;
+    const errorMsg = document.getElementById('kg-error');
+    errorMsg.style.display = 'none';
+    positionModal();
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    setBehindInert(true);
+    closeBtn.focus({ preventScroll: true });
+
+    if (!scriptLoaded) {
+      try {
+        // Pinned: when bumping the version, update the integrity hash too.
+        await loadScript(
+          'https://cdn.jsdelivr.net/npm/force-graph@1.52.1/dist/force-graph.min.js',
+          'sha384-yTAwaUZdzNyxgxuYsSZM0SG/T3mvf8HJA+zSLp+KfDjAvZnInH9jQ1JKnCJsiGOJ',
+        );
+        scriptLoaded = true;
+      } catch (err) {
+        console.error('KG failed to load:', err);
+        errorMsg.style.display = 'block';
+        return;
+      }
+    }
+    // Closed (or closed and reopened) while the script was loading — don't
+    // start a simulation in a hidden modal, or start two of them.
+    if (thisOpen !== openCount) return;
+
+    // Rebuild every open (not just the first) so colors track the current
+    // light/dark theme — CSS variables are read once per call, not live.
+    initGraph();
+  }
+
+  function closeModal() {
+    openCount++;
+    setBehindInert(false);
+    if (modal.style.display === 'flex') btn.focus({ preventScroll: true });
+    modal.style.display = 'none';
+    document.body.style.overflow = '';
+    // Simulation runs forever while open (cooldownTime: Infinity) for a
+    // bouncy, always-live feel — pause it so it doesn't keep ticking
+    // in the background once the modal is hidden.
+    if (graphInstance && graphInstance.pauseAnimation) graphInstance.pauseAnimation();
+  }
+
+  function bindSettingsPanel() {
+    const settingsBtn   = document.getElementById('kg-settings-btn');
+    const settingsPanel = document.getElementById('kg-settings-panel');
+    const sliderCharge   = document.getElementById('kg-slider-charge');
+    const sliderDistance = document.getElementById('kg-slider-distance');
+    const sliderStrength = document.getElementById('kg-slider-strength');
+    const sliderDecay    = document.getElementById('kg-slider-decay');
+    const resetBtn       = document.getElementById('kg-settings-reset');
+    if (!settingsBtn || !settingsPanel) return;
+
+    settingsBtn.addEventListener('click', () => {
+      settingsPanel.style.display = settingsPanel.style.display === 'none' ? 'block' : 'none';
+    });
+
+    function reheat() { if (graphInstance && graphInstance.d3ReheatSimulation) graphInstance.d3ReheatSimulation(); }
+
+    sliderCharge && sliderCharge.addEventListener('input', e => {
+      if (graphInstance) graphInstance.d3Force('charge').strength(+e.target.value);
+      reheat();
+    });
+    sliderDistance && sliderDistance.addEventListener('input', e => {
+      if (graphInstance) graphInstance.d3Force('link').distance(+e.target.value);
+      reheat();
+    });
+    sliderStrength && sliderStrength.addEventListener('input', e => {
+      if (graphInstance) graphInstance.d3Force('link').strength(+e.target.value);
+      reheat();
+    });
+    sliderDecay && sliderDecay.addEventListener('input', e => {
+      if (graphInstance) graphInstance.d3VelocityDecay(+e.target.value);
+      reheat();
+    });
+    resetBtn && resetBtn.addEventListener('click', () => {
+      if (sliderCharge)   sliderCharge.value   = DEFAULT_CHARGE;
+      if (sliderDistance) sliderDistance.value = DEFAULT_LINK_DISTANCE;
+      if (sliderStrength) sliderStrength.value = DEFAULT_LINK_STRENGTH;
+      if (sliderDecay)    sliderDecay.value    = DEFAULT_VELOCITY_DECAY;
+      if (graphInstance) {
+        graphInstance.d3Force('charge').strength(DEFAULT_CHARGE);
+        graphInstance.d3Force('link').distance(DEFAULT_LINK_DISTANCE).strength(DEFAULT_LINK_STRENGTH);
+        graphInstance.d3VelocityDecay(DEFAULT_VELOCITY_DECAY);
+      }
+      reheat();
+    });
+  }
+
+  btn.addEventListener('click', openModal);
+  closeBtn.addEventListener('click', closeModal);
+  document.querySelectorAll('header a').forEach(a => a.addEventListener('click', closeModal));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  // Keep the canvas matched to its container (window resize, phone rotation).
+  window.addEventListener('resize', positionModal);
+  new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect;
+    if (graphInstance && width && height) graphInstance.width(width).height(height);
+  }).observe(document.getElementById('cy'));
+
+  // Canvas colors are read once per build, so redraw if the theme is switched
+  // while the graph is open.
+  new MutationObserver(() => {
+    if (graphInstance && modal.style.display === 'flex') initGraph();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+  // Back-forward cache restores the DOM exactly as it was on navigation away —
+  // including the modal left open. Force it closed on every (re)show.
+  // ?graph=1 (the home page's "full graph" link) opens it on a fresh load.
+  window.addEventListener('pageshow', e => {
+    closeModal();
+    if (!e.persisted && new URLSearchParams(location.search).has('graph')) openModal();
+  });
+
+  // Legend clicks and the settings panel are static DOM, present from first
+  // load — bind once here rather than inside initGraph (which reruns every
+  // open and would otherwise stack duplicate listeners).
+  bindLegendFilters();
+  bindSettingsPanel();
+</script>

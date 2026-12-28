@@ -1,0 +1,102 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Contact — Kevin Yang">
+  <div style="max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem;">
+
+    <p class="section-label" style="margin-bottom: 0.5rem;">Contact</p>
+    <h1 style="font-family: var(--font-serif); font-size: 2rem; color: var(--color-purple); margin-bottom: 1rem;">
+      Let's talk.
+    </h1>
+    <p style="font-size: 13px; color: var(--color-text-body); margin-bottom: 3rem; max-width: 480px; line-height: 1.75;">
+      Whether it's a project, a question, or just a chat — drop me a message.
+    </p>
+
+    <div class="split" style="--cols: 1.4fr 0.6fr; --gap: 4rem;">
+
+      <!-- mailto form -->
+      <form id="contact-form" action="mailto:hbyang2000@gmail.com" method="POST" enctype="text/plain"
+        style="display: flex; flex-direction: column; gap: 1.25rem;">
+
+        <div class="split" style="--cols: 1fr 1fr; --gap: 1rem; --gap-sm: 1.25rem;">
+          <div>
+            <label for="contact-name" style="display: block; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 6px;">Name</label>
+            <input class="contact-field" id="contact-name" name="name" autocomplete="name" required placeholder="Your name" style="width: 100%; background: var(--color-bg-card); border: 0.5px solid var(--color-border); border-radius: 4px; padding: 10px 12px; font-family: var(--font-mono); font-size: 13px; color: var(--color-text-primary); outline: none;" />
+          </div>
+          <div>
+            <label for="contact-email" style="display: block; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 6px;">Email</label>
+            <input class="contact-field" id="contact-email" name="email" autocomplete="email" type="email" required placeholder="your@email.com" style="width: 100%; background: var(--color-bg-card); border: 0.5px solid var(--color-border); border-radius: 4px; padding: 10px 12px; font-family: var(--font-mono); font-size: 13px; color: var(--color-text-primary); outline: none;" />
+          </div>
+        </div>
+
+        <div>
+          <label for="contact-message" style="display: block; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); margin-bottom: 6px;">Message</label>
+          <textarea class="contact-field" id="contact-message" name="message" required rows="5" placeholder="What's on your mind?"
+            style="width: 100%; background: var(--color-bg-card); border: 0.5px solid var(--color-border); border-radius: 4px; padding: 10px 12px; font-family: var(--font-mono); font-size: 13px; color: var(--color-text-primary); outline: none; resize: vertical;"></textarea>
+        </div>
+
+        <button type="submit" style="align-self: flex-start; background: transparent; border: 0.5px solid var(--color-purple); border-radius: 4px; color: var(--color-purple); font-family: var(--font-mono); font-size: 12px; padding: 8px 20px; cursor: pointer;">
+          Open in email app →
+        </button>
+
+        <!-- mailto: does nothing if the visitor has no mail app, so always offer a fallback -->
+        <div id="contact-fallback" role="status" hidden style="font-size: 12px; line-height: 1.7; color: var(--color-text-body);">
+          Your email app should open with this filled in. Nothing opened? Copy the message and send it to hbyang2000@gmail.com.
+          <button id="contact-copy" type="button" style="display: block; margin-top: 6px; padding: 0; background: none; border: none; color: var(--color-blue); font-family: var(--font-mono); font-size: 12px; cursor: pointer;">Copy message</button>
+        </div>
+      </form>
+
+      <!-- Right: direct contacts -->
+      <div style="display: flex; flex-direction: column; gap: 1.5rem; padding-top: 0.25rem;">
+        <div>
+          <h2 class="section-label" style="margin-bottom: 0.6rem;">Email</h2>
+          <a href="mailto:hbyang2000@gmail.com"
+            style="font-size: 13px; color: var(--color-blue);">hbyang2000@gmail.com</a>
+        </div>
+        <div style="border-top: 0.5px solid var(--color-border); padding-top: 1.5rem;">
+          <h2 class="section-label" style="margin-bottom: 0.6rem;">Elsewhere</h2>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <a href="https://github.com/ouroboroz" target="_blank" rel="noopener"
+              style="font-size: 13px; color: var(--color-blue);">GitHub ↗</a>
+            <a href="https://linkedin.com/in/hbyang" target="_blank" rel="noopener"
+              style="font-size: 13px; color: var(--color-blue);">LinkedIn ↗</a>
+          </div>
+        </div>
+        <div style="border-top: 0.5px solid var(--color-border); padding-top: 1.5rem;">
+          <p style="font-size: 11px; color: var(--color-text-muted); line-height: 1.6;">
+            I usually respond within a few days. For urgent things, LinkedIn is faster.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</Base>
+
+<script>
+  const form     = document.getElementById('contact-form') as HTMLFormElement;
+  const fallback = document.getElementById('contact-fallback')!;
+  const copyBtn  = document.getElementById('contact-copy')!;
+
+  form.addEventListener('submit', e => {
+    // Build the email ourselves: a plain mailto form post sends "name=…" lines.
+    e.preventDefault();
+    const data = new FormData(form);
+    const subject = `Website message from ${data.get('name')}`;
+    const body = `${data.get('message')}\n\n${data.get('name')}\n${data.get('email')}`;
+    location.href = `mailto:hbyang2000@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\n/g, '\r\n'))}`;
+    fallback.hidden = false;
+    copyBtn.textContent = 'Copy message';
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    const data = new FormData(form);
+    try {
+      await navigator.clipboard.writeText(`${data.get('message')}\n\n${data.get('name')} (${data.get('email')})`);
+      copyBtn.textContent = 'Copied ✓';
+    } catch {
+      copyBtn.textContent = 'Copy failed — please select the text above';
+    }
+  });
+</script>

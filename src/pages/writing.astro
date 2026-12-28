@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import BlogCard from '../components/ui/BlogCard.astro';
+import { getCollection } from 'astro:content';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+---
+
+<Base title="Writing — Kevin Yang">
+  <div style="max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem;">
+
+    <p class="section-label" style="margin-bottom: 0.5rem;">Writing</p>
+    <h1 style="font-family: var(--font-serif); font-size: 2rem; color: var(--color-purple); margin-bottom: 0.75rem;">
+      Notes & Essays
+    </h1>
+    <p style="font-size: 13px; color: var(--color-text-body); margin-bottom: 3rem; max-width: 500px;">
+      I write about ML engineering, things I've learned in production, and ideas I'm still working through.
+      No fixed schedule — just when something feels worth writing down.
+    </p>
+
+    {posts.length > 0
+      ? posts.map(p => (
+          <BlogCard
+            title={p.data.title}
+            description={p.data.description}
+            date={p.data.date}
+            slug={p.id}
+            tags={p.data.tags}
+          />
+        ))
+      : <p style="font-size: 13px; color: var(--color-text-muted); padding: 2rem 0; border-top: 0.5px solid var(--color-border);">
+          First post coming soon.
+        </p>
+    }
+  </div>
+</Base>

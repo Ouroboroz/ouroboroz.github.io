@@ -1,0 +1,62 @@
+# .github/workflows/deploy.yml
+#
+# Builds the Astro site and deploys to GitHub Pages on every push to master.
+
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:       # allows manual trigger from GitHub UI
+
+# Required for GitHub Pages deployment
+permissions:
+  contents: read
+  pages:    write
+  id-token: write
+
+# Only allow one deployment at a time
+concurrency:
+  group:              pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22   # Astro 6 needs >=22.12
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Astro site
+        run: npm run build
+        # Astro outputs to dist/ by default
+
+      # IMPORTANT: this file tells GitHub Pages to skip Jekyll processing
+      # Without it, files starting with _ (like _astro/) get ignored
+      - name: Add .nojekyll
+        run: touch dist/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
+
+  deploy:
+    needs:       build
+    runs-on:     ubuntu-latest
+    environment:
+      name: github-pages
+      url:  ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id:   deployment
+        uses: actions/deploy-pages@v4

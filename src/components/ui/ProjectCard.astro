@@ -1,0 +1,51 @@
+---
+import ProjectGlyph from './ProjectGlyph.astro';
+import { tagChipClass } from '../../data/projects';
+
+interface Props {
+  title:       string;
+  type:        'work' | 'personal' | 'research';
+  status?:     'live' | 'in-progress';
+  description: string;
+  highlights?: string[];
+  tags:        string[];
+  link?:       string;
+}
+
+const { title, type, status, description, highlights = [], tags, link } = Astro.props;
+
+// Split the description around its highlighted phrases, keeping the phrases.
+let parts = [{ text: description, strong: false }];
+for (const h of highlights) {
+  parts = parts.flatMap(p => {
+    const i = p.strong ? -1 : p.text.indexOf(h);
+    return i < 0 ? [p] : [
+      { text: p.text.slice(0, i), strong: false },
+      { text: h, strong: true },
+      { text: p.text.slice(i + h.length), strong: false },
+    ];
+  });
+}
+---
+
+<article class="project-card">
+  <ProjectGlyph title={title} />
+  <div style="flex: 1; min-width: 0;">
+    <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-bottom: 4px;">
+      {link
+        ? <h3 class="project-title"><a href={link} target="_blank" rel="noopener">{title} ↗</a></h3>
+        : <h3 class="project-title">{title}</h3>
+      }
+      <span style="font-size: 11px; color: var(--color-text-muted);">· {type}</span>
+      {status === 'in-progress' && (
+        <span style="font-size: 11px; color: var(--color-blue);">· in progress</span>
+      )}
+    </div>
+    <p style="font-size: 13px; color: var(--color-text-body); line-height: 1.65; margin-bottom: 0.75rem;">{parts.map(p => p.strong ? <strong>{p.text}</strong> : p.text)}</p>
+    <div class="project-tags">
+      {tags.map(tag => (
+        <span class={`chip ${tagChipClass(tag)}`}>{tag}</span>
+      ))}
+    </div>
+  </div>
+</article>

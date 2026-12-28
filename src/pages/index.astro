@@ -1,0 +1,121 @@
+---
+import Base from '../layouts/Base.astro';
+import StatusDot from '../components/ui/StatusDot.astro';
+import ProjectCard from '../components/ui/ProjectCard.astro';
+import HeroGraph from '../components/ui/HeroGraph.astro';
+import BlogCard from '../components/ui/BlogCard.astro';
+import { getCollection } from 'astro:content';
+import { workProjects, researchProjects, personalProjects, tagChipClass } from '../data/projects';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 2);
+
+const stack: [string, string[]][] = [
+  ['AI · ML',    ['Knowledge Graphs', 'Entity Resolution & Linking', 'Fine-Tuning', 'RAG', 'Agentic Systems', 'LLM Evaluation', 'NER', 'Semantic Search', 'Hybrid Search & Reranking']],
+  ['Frameworks & APIs', ['PyTorch', 'Hugging Face', 'LlamaIndex', 'spaCy', 'Sentence Transformers', 'LoRA / PEFT', 'OpenAI API', 'Claude API', 'MCP', 'FastAPI']],
+  ['Languages',  ['Python', 'SQL', 'Cypher', 'C#', 'TypeScript', 'JavaScript']],
+  ['Data',       ['Neo4j', 'Postgres', 'Qdrant', 'Kafka', 'Spark', 'Databricks', 'Redis', 'DuckDB']],
+  ['Infra',      ['AWS', 'Azure', 'Docker', 'Terraform', 'Ray · Anyscale', 'OpenTelemetry', 'Grafana']],
+];
+
+// The 10-second version of who I am, right under the hero.
+const glance = [
+  { label: 'Now',       main: 'RA Capital',     sub: 'Senior AI/ML Software Engineer' },
+  { label: 'Before',    main: 'StubHub',        sub: 'Software Engineer · distributed systems' },
+  { label: 'Research',  main: 'IBM Watson Lab', sub: 'Making models hold up on unfamiliar data' },
+  { label: 'Education', main: 'MIT',            sub: 'MEng CS · BS CS & Physics' },
+];
+
+const featuredTitles = ['AI / ML Systems at RA Capital', 'Ad-Serving Engine', 'Out-of-Domain Generalization', 'RalphGAN', 'Video Analyzer'];
+const projects = [
+  ...workProjects.filter(p => featuredTitles.includes(p.title)),
+  ...researchProjects.filter(p => featuredTitles.includes(p.title)),
+  ...personalProjects.filter(p => featuredTitles.includes(p.title)),
+];
+---
+
+<Base title="Kevin Yang — AI / ML Engineer">
+  <div style="max-width: 860px; margin: 0 auto; padding: 0 1.5rem;">
+
+    <!-- ── Hero ─────────────────────────────────────────── -->
+    <section class="split hero" style="--cols: 1fr 1fr; --gap: 2.5rem; --gap-sm: 1.5rem;">
+      <div>
+        <h1 style="font-family: var(--font-serif); font-size: clamp(34px, 5vw, 46px); color: var(--color-purple); margin-bottom: 1.25rem; line-height: 1.08;">
+          I build AI systems that have to work outside the demo.
+        </h1>
+        <p style="font-size: 14px; line-height: 1.75; color: var(--color-text-body);">
+          I'm Kevin, an AI / ML engineer at RA Capital, working at the intersection of <strong>knowledge graphs</strong>,
+          <strong>RAG pipelines</strong> and <strong>agent systems</strong>. I'm interested in making models
+          work in the real world, not just on benchmarks.
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin: 1.5rem 0 1rem;">
+          <a href="/projects" class="btn btn-primary">See my projects</a>
+          <a href="/contact" class="btn">Get in touch</a>
+        </div>
+        <div style="display: flex; gap: 16px; margin-bottom: 1.5rem; font-size: 13px;">
+          <a href="https://github.com/ouroboroz" target="_blank" rel="noopener">GitHub ↗</a>
+          <a href="https://linkedin.com/in/hbyang" target="_blank" rel="noopener">LinkedIn ↗</a>
+        </div>
+        <div style="padding: 10px 14px; background: var(--color-bg-card); border-left: 2px solid var(--color-purple); border-radius: 0 4px 4px 0;">
+          <p class="section-label" style="margin-bottom: 2px;">Lately</p>
+          <p style="font-size: 14px; color: var(--color-text-primary);">Pretraining small language models</p>
+        </div>
+      </div>
+      <HeroGraph />
+    </section>
+
+    <!-- ── At a glance ──────────────────────────────────── -->
+    <section class="glance" aria-label="At a glance">
+      {glance.map(g => (
+        <div>
+          <h2 class="section-label">{g.label}</h2>
+          <p class="glance-main">{g.main}</p>
+          <p style="font-size: 12px; line-height: 1.5; color: var(--color-text-body);">{g.sub}</p>
+        </div>
+      ))}
+    </section>
+
+    <!-- ── Work ─────────────────────────────────────────── -->
+    <section style="padding: 2.5rem 0; border-bottom: 0.5px solid var(--color-border);">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.25rem;">
+        <h2 class="section-label">Selected Work</h2>
+        <a href="/projects" style="font-size: 12px; padding: 10px 0; color: var(--color-blue);">All projects →</a>
+      </div>
+      {projects.map(p => <div class="reveal"><ProjectCard {...p} tags={(p.topTags ?? p.tags).slice(0, 4)} /></div>)}
+    </section>
+
+    <!-- ── Stack ───────────────────────────────────────── -->
+    <section class="reveal" style="padding: 2.5rem 0; border-bottom: 0.5px solid var(--color-border);">
+      <h2 class="section-label" style="margin-bottom: 1rem;">Skills & Stack</h2>
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        {stack.map(([label, items]) => (
+          <div class="stack-row">
+            <span style="font-size: 12px; color: var(--color-text-muted);">{label}</span>
+            <div class="project-tags">
+              {items.map(s => <span class={`chip ${tagChipClass(s)}`}>{s}</span>)}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- ── Writing (hidden until the first post) ─────────── -->
+    {posts.length > 0 && <section style="padding: 2.5rem 0;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.25rem;">
+        <h2 class="section-label">Recent Writing</h2>
+        <a href="/writing" style="font-size: 11px; color: var(--color-blue);">All posts →</a>
+      </div>
+      {posts.map(p => (
+            <BlogCard
+              title={p.data.title}
+              description={p.data.description}
+              date={p.data.date}
+              slug={p.id}
+              tags={p.data.tags}
+            />
+          ))}
+    </section>}
+
+  </div>
+</Base>

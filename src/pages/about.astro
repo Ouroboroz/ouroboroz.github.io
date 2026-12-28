@@ -1,0 +1,146 @@
+---
+import Base from '../layouts/Base.astro';
+import StatusDot from '../components/ui/StatusDot.astro';
+import { skills, tagChipClass } from '../data/projects';
+---
+
+<Base title="About — Kevin Yang">
+  <div style="max-width: 860px; margin: 0 auto; padding: 3rem 1.5rem;">
+
+    <p class="section-label" style="margin-bottom: 0.5rem;">About</p>
+    <h1 style="font-family: var(--font-serif); font-size: 2rem; color: var(--color-purple); margin-bottom: 3rem;">
+      Hey, I'm Kevin Yang.
+    </h1>
+
+    <div class="split" style="--cols: 1.4fr 0.6fr; --gap: 4rem;">
+
+      <!-- Left: bio -->
+      <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+        <p style="font-size: 14px; line-height: 1.8; color: var(--color-text-body);">
+          I'm an AI / ML engineer with a background in software engineering, now focused on building
+          intelligent systems that actually work in production. I spend most of my time on
+          RAG pipelines, knowledge graphs, and agent workflows — the messy, interesting space
+          between research and a real user hitting a real button. I also read, game, build software to make my life easier, and play around with my Obsidian Vault.
+        </p>
+        <p style="font-size: 14px; line-height: 1.8; color: var(--color-text-body);">
+          During my MEng at MIT I researched domain generalization at the IBM Watson Lab —
+          working on techniques to improve model performance on out-of-distribution datasets
+          and group fairness methods for AI fairness evaluation. That research foundation
+          is what pulled me toward applied ML.
+        </p>
+        <p style="font-size: 14px; line-height: 1.8; color: var(--color-text-body);">
+          From there I spent a year as a software engineer at StubHub building distributed
+          backend systems in C# — REST APIs, fault-tolerant architecture, the kind of work that
+          taught me to think carefully about reliability and scale. That background shapes how
+          I approach ML engineering: I care about systems, not just models.
+        </p>
+        <p style="font-size: 14px; line-height: 1.8; color: var(--color-text-body);">
+          Now at RA Capital, I build AI/ML systems that make sense of complex information at
+          scale, working across NLP and information extraction, knowledge graphs, retrieval, and
+          agent systems. Outside of work I'm building tools at the edge of agentic coding and writing
+          about what I learn along the way (first post coming soon).
+        </p>
+      </div>
+
+      <!-- Right: quick facts -->
+      <div style="display: flex; flex-direction: column; gap: 1.75rem;">
+
+        <div>
+          <h2 class="section-label" style="margin-bottom: 0.75rem;">Experience</h2>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div>
+              <p style="font-size: 12px; font-weight: 500; color: var(--color-text-primary);">RA Capital · Senior AI/ML Software Engineer</p>
+              <p style="font-size: 11px; color: var(--color-text-muted);">2024 – Present</p>
+            </div>
+            <div>
+              <p style="font-size: 12px; font-weight: 500; color: var(--color-text-primary);">StubHub · Software Engineer</p>
+              <p style="font-size: 11px; color: var(--color-text-muted);">2023 – 2024</p>
+            </div>
+            <div>
+              <p style="font-size: 12px; font-weight: 500; color: var(--color-text-primary);">IBM Watson Lab · Research</p>
+              <p style="font-size: 11px; color: var(--color-text-muted);">2022 – 2023</p>
+            </div>
+          </div>
+        </div>
+
+        <div style="border-top: 0.5px solid var(--color-border); padding-top: 1.5rem;">
+          <h2 class="section-label" style="margin-bottom: 0.75rem;">Education</h2>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div>
+              <p style="font-size: 12px; color: var(--color-text-primary); font-weight: 500;">MEng in Computer Science · MIT</p>
+              <p style="font-size: 11px; color: var(--color-text-muted);">2023</p>
+            </div>
+            <div>
+              <p style="font-size: 12px; color: var(--color-text-primary); font-weight: 500;">BS in Computer Science & Physics · MIT</p>
+              <p style="font-size: 11px; color: var(--color-text-muted);">2022</p>
+            </div>
+          </div>
+        </div>
+
+        <div style="border-top: 0.5px solid var(--color-border); padding-top: 1.5rem;">
+          <h2 class="section-label" style="margin-bottom: 0.75rem;">Links</h2>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <a href="https://github.com/ouroboroz" target="_blank" rel="noopener"
+              style="font-size: 12px; color: var(--color-blue);">GitHub ↗</a>
+            <a href="https://linkedin.com/in/hbyang" target="_blank" rel="noopener"
+              style="font-size: 12px; color: var(--color-blue);">LinkedIn ↗</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Skills & Stack -->
+    <section style="margin-top: 4rem; padding-top: 3rem; border-top: 0.5px solid var(--color-border);">
+      <h2 class="section-label" style="margin-bottom: 1.5rem;">Skills & Stack</h2>
+
+      <!-- AI · ML · NLP — 2-column grid -->
+      <div style="margin-bottom: 2rem;">
+        <p style="font-size: 12px; color: var(--color-text-muted); margin-bottom: 1rem; letter-spacing: 0.06em;">AI · ML · NLP</p>
+        <div class="split" style="--gap: 14px 2rem; --gap-sm: 14px;">
+          {skills.core.map(skill => (
+            <div>
+              <h3 class="skill-name">{skill.name}</h3>
+              <div style="display: flex; flex-wrap: wrap; gap: 5px; padding-left: 12px; border-left: 1px solid var(--color-border); margin-top: 6px;">
+                {skill.tools.map(t => <span class={`chip ${tagChipClass(t)}`}>{t}</span>)}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- Models -->
+      <div style="margin-bottom: 2rem; padding-top: 1.5rem; border-top: 0.5px solid var(--color-border);">
+        <p style="font-size: 12px; color: var(--color-text-muted); margin-bottom: 0.75rem; letter-spacing: 0.06em;">Models</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          {skills.models.map(m => <span class="chip chip-model">{m}</span>)}
+        </div>
+      </div>
+
+      <!-- Software Engineering -->
+      <div style="margin-bottom: 2rem; padding-top: 1.5rem; border-top: 0.5px solid var(--color-border);">
+        <p style="font-size: 12px; color: var(--color-text-muted); margin-bottom: 0.75rem; letter-spacing: 0.06em;">Software Engineering</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          {skills.languages.map(l => <span class={`chip ${tagChipClass(l)}`}>{l}</span>)}
+          {skills.softwareEng.map(s => <span class={`chip ${tagChipClass(s)}`}>{s}</span>)}
+        </div>
+      </div>
+
+      <!-- Data + Infra — side by side -->
+      <div class="split" style="--gap: 0 2rem; padding-top: 1.5rem; border-top: 0.5px solid var(--color-border);">
+        <div>
+          <p style="font-size: 12px; color: var(--color-text-muted); margin-bottom: 0.75rem; letter-spacing: 0.06em;">Data</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            {skills.data.map(d => <span class={`chip ${tagChipClass(d)}`}>{d}</span>)}
+          </div>
+        </div>
+        <div>
+          <p style="font-size: 12px; color: var(--color-text-muted); margin-bottom: 0.75rem; letter-spacing: 0.06em;">Infra</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+            {skills.infra.map(i => <span class={`chip ${tagChipClass(i)}`}>{i}</span>)}
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</Base>

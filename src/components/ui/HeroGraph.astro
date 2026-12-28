@@ -1,0 +1,150 @@
+---
+// Small Obsidian-style graph for the home page. Rendered as plain SVG links, so
+// it works without JS; the script adds drift, dragging and hover highlighting.
+// Positions are hand-placed in a 400×350 box.
+type Node = { id: string; label: string; kind: 'me' | 'skill' | 'project'; x: number; y: number; href: string };
+
+const skill   = (id: string, label: string, x: number, y: number, tag = label): Node =>
+  ({ id, label, kind: 'skill', x, y, href: `/projects?tag=${encodeURIComponent(tag)}` });
+const project = (id: string, label: string, x: number, y: number, title = label): Node =>
+  ({ id, label, kind: 'project', x, y, href: `/projects?project=${encodeURIComponent(title)}` });
+
+const nodes: Node[] = [
+  { id: 'me', label: 'Kevin', kind: 'me', x: 200, y: 170, href: '/about' },
+  skill('ml',   'Machine Learning',     78, 108),
+  skill('nlp',  'NLP',                 132,  36),
+  skill('kg',   'Knowledge Graphs',    232,  78),
+  skill('rag',  'RAG',                 316, 134),
+  skill('ag',   'Agents',              290, 232, 'Agentic Systems'),
+  skill('ds',   'Distributed Systems', 108, 240),
+  project('thesis', 'MIT thesis',       46, 180, 'Out-of-Domain Generalization'),
+  project('video',  'Video Analyzer',  342,  44),
+  project('ralph',  'RalphGAN',        350, 298),
+  project('build',  'Build To Learn',  226, 306),
+  project('ads',    'Ad-Serving Engine', 74, 312),
+];
+const links = [
+  ['me', 'ml'], ['me', 'nlp'], ['me', 'kg'], ['me', 'rag'], ['me', 'ag'], ['me', 'ds'],
+  ['nlp', 'ml'], ['nlp', 'kg'], ['kg', 'rag'],
+  ['thesis', 'ml'], ['video', 'rag'], ['ralph', 'ag'], ['build', 'ag'], ['ads', 'ds'],
+];
+const at = Object.fromEntries(nodes.map(n => [n.id, n]));
+const radius = { me: 10, skill: 6.5, project: 5 };
+---
+
+<div class="hero-graph">
+  <svg id="hero-graph" viewBox="0 0 400 350" role="group" aria-label="Graph of my skills and projects">
+    {links.map(([a, b]) => (
+      <line data-a={a} data-b={b} x1={at[a].x} y1={at[a].y} x2={at[b].x} y2={at[b].y} />
+    ))}
+    {nodes.map(n => (
+      <a href={n.href} data-id={n.id} class={`node ${n.kind}`} transform={`translate(${n.x} ${n.y})`} draggable="false">
+        <circle class="hit" r="20" />
+        <circle class="dot" r={radius[n.kind]} />
+        <text y={radius[n.kind] + 15}>{n.label}</text>
+      </a>
+    ))}
+  </svg>
+  <a class="more" href="/projects?graph=1">Explore the full graph →</a>
+</div>
+
+<style>
+  .hero-graph { text-align: right; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; user-select: none; }
+  line { stroke: var(--color-text-muted); stroke-opacity: 0.4; stroke-width: 1; transition: stroke-opacity 0.2s, stroke 0.2s; }
+  .node { transition: opacity 0.2s; }
+  .hit { fill: transparent; }
+  .dot { transition: r 0.2s; }
+  .me .dot      { fill: var(--color-purple); }
+  .skill .dot   { fill: var(--color-blue); }
+  .project .dot { fill: var(--color-emerald); }
+  text { font-family: var(--font-mono); font-size: 11.5px; text-anchor: middle; fill: var(--color-text-body); paint-order: stroke; stroke: var(--color-bg); stroke-width: 5px; stroke-linejoin: round; }
+  .me text { font-size: 13px; font-weight: 500; fill: var(--color-text-primary); }
+  /* Hovering a node lights up its neighbours and fades the rest, like Obsidian */
+  .focusing .node:not(.on) { opacity: 0.25; }
+  .focusing line:not(.on)  { stroke-opacity: 0.12; }
+  line.on { stroke: var(--color-purple); stroke-opacity: 0.9; }
+  .more { display: inline-block; padding: 10px 0; font-size: 12px; }
+  @media (max-width: 640px) { text { font-size: 13.5px; } .me text { font-size: 15px; } }
+</style>
+
+<script>
+  const svg = document.getElementById('hero-graph') as unknown as SVGSVGElement | null;
+  if (svg) {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const nodes = [...svg.querySelectorAll<SVGAElement>('.node')].map((el, i) => {
+      const [hx, hy] = el.getAttribute('transform')!.match(/[\d.]+/g)!.map(Number);
+      return { el, id: el.dataset.id!, i, hx, hy, x: hx, y: hy, vx: 0, vy: 0, near: [] as any[] };
+    });
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    const links = [...svg.querySelectorAll('line')].map(el => {
+      const a = byId.get(el.dataset.a!)!, b = byId.get(el.dataset.b!)!;
+      a.near.push(b); b.near.push(a);
+      return { el, a, b };
+    });
+
+    function focus(n: (typeof nodes)[number] | null) {
+      svg!.classList.toggle('focusing', !!n);
+      nodes.forEach(m => m.el.classList.toggle('on', m === n || !!n?.near.includes(m)));
+      links.forEach(l => l.el.classList.toggle('on', !!n && (l.a === n || l.b === n)));
+    }
+
+    let held: (typeof nodes)[number] | null = null;
+    let moved = false, startX = 0, startY = 0;
+    const toSvg = (e: PointerEvent) =>
+      new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+
+    nodes.forEach(n => {
+      n.el.addEventListener('pointerenter', () => { if (!held) focus(n); });
+      n.el.addEventListener('pointerleave', () => { if (!held) focus(null); });
+      n.el.addEventListener('focus', () => { if (n.el.matches(':focus-visible')) focus(n); });
+      n.el.addEventListener('blur', () => focus(null));
+      n.el.addEventListener('dragstart', e => e.preventDefault());
+      n.el.addEventListener('pointerdown', e => {
+        moved = false;
+        // Touch keeps scrolling the page; only a mouse drags nodes.
+        if (calm || e.pointerType !== 'mouse' || e.button !== 0) return;
+        held = n; startX = e.clientX; startY = e.clientY;
+      });
+      n.el.addEventListener('click', e => { if (moved) e.preventDefault(); });
+    });
+    addEventListener('pointermove', e => {
+      if (!held) return;
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 4) moved = true;
+      if (moved) { const p = toSvg(e); held.x = p.x; held.y = p.y; held.vx = held.vy = 0; }
+    });
+    const release = () => { if (held) { held = null; focus(null); } };
+    addEventListener('pointerup', release);
+    addEventListener('pointercancel', release);
+
+    if (!calm) {
+      let frame = 0;
+      const tick = (t: number) => {
+        for (const n of nodes) {
+          if (n === held && moved) continue;
+          // Spring home (with a slow drift), tugged along by displaced neighbours.
+          let fx = n.hx + Math.sin(t / 2300 + n.i * 1.7) * 4 - n.x;
+          let fy = n.hy + Math.cos(t / 2700 + n.i * 2.3) * 4 - n.y;
+          for (const m of n.near) {
+            fx += (m.x - m.hx) * 0.8 / n.near.length;
+            fy += (m.y - m.hy) * 0.8 / n.near.length;
+          }
+          n.vx = (n.vx + fx * 0.02) * 0.88;
+          n.vy = (n.vy + fy * 0.02) * 0.88;
+          n.x += n.vx; n.y += n.vy;
+        }
+        for (const n of nodes) n.el.setAttribute('transform', `translate(${n.x.toFixed(2)} ${n.y.toFixed(2)})`);
+        for (const { el, a, b } of links) {
+          el.setAttribute('x1', a.x.toFixed(2)); el.setAttribute('y1', a.y.toFixed(2));
+          el.setAttribute('x2', b.x.toFixed(2)); el.setAttribute('y2', b.y.toFixed(2));
+        }
+        frame = requestAnimationFrame(tick);
+      };
+      // Only animate while it's on screen.
+      new IntersectionObserver(([e]) => {
+        cancelAnimationFrame(frame);
+        if (e.isIntersecting) frame = requestAnimationFrame(tick);
+      }).observe(svg);
+    }
+  }
+</script>
