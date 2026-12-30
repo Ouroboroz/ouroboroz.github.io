@@ -1,0 +1,30 @@
+Goliath
+Copyright (c) 2026 Ouroboroz (https://github.com/Ouroboroz). All rights reserved.
+
+You may:
+- play the game, for free, as often as you like;
+- download it and keep a copy for your own personal use;
+- link to it, and make and share videos, streams, screenshots and reviews of
+  it, including ones that earn you money.
+
+Without written permission from the copyright holder, you may not:
+- sell the game, or use it or any part of it to make money, whether by
+  charging for it, by putting advertising around it, or in any other way
+  not allowed above;
+- put it, or any part of it, up on another website, store or app;
+- share a changed version of it, or use its code, art, text or design files
+  in another project;
+- say or suggest that you made it, or remove this notice.
+
+The work of others
+Parts of the game were made by other people: icons, music, typefaces and the
+Godot Engine. They keep their own licenses, listed in CREDITS.md and on the
+Credits screen, and nothing here limits what those licenses allow you to do
+with those parts.
+
+No warranty
+The game is provided as it is, without warranty of any kind. To the extent the
+law allows, the copyright holder is not liable for any harm that comes from
+using it.
+
+For permission, ask through https://github.com/Ouroboroz.
