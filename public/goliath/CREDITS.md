@@ -129,7 +129,7 @@ Changed: the black background square was removed.
 | mulan.svg | swordwoman | Cathelineau |
 | boiling_sea.svg | boiling-bubbles | Lorc |
 | dragon_breath.svg | dragon-breath | Lorc |
-| hammer.svg | thor-hammer | Delapouite |
+| hammer.svg | flat-hammer | Lorc |
 | thunderhead.svg | lightning-storm | Lorc |
 | shipwreck.svg | sinking-ship | Delapouite |
 | storm_crown.svg | crown-of-thorns | Lorc |
@@ -158,6 +158,14 @@ Changed: the black background square was removed.
 | guan_yu.svg | glaive | Delapouite |
 | tripitaka.svg | meditation | Lorc |
 | sandy.svg | crescent-staff | Delapouite |
+| thor.svg | thor-hammer | Delapouite |
+| odin.svg | one-eyed | Lorc |
+| loki.svg | horned-helm | Lorc |
+| surtr.svg | fire-silhouette | Lorc |
+| hel.svg | double-face-mask, the empty half outlined | Lorc |
+| skadi.svg | skier | Delapouite |
+| valkyrie.svg | winged-shield | Lorc |
+| tyr.svg | mailed-fist | Lorc |
 
 Floors, walls and frames are drawn by the game's own code (`src/view/floor_art.gd`, `backdrop.gd`).
 
