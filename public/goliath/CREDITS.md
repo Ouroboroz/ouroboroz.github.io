@@ -137,6 +137,9 @@ Changed: the black background square was removed.
 | skipping.svg | shield-bounces | Lorc |
 | harbour.svg | lighthouse | Delapouite |
 | banner.svg | knight-banner | Delapouite |
+| ram.svg | ram | Lorc |
+| titans_throw.svg | broken-wall | Delapouite |
+| avalanche.svg | falling-rocks | Delapouite |
 | twin.svg | triple-yin | Lorc |
 | yin_yang.svg | yin-yang | Delapouite |
 | lantern.svg | lantern-flame | Lorc |
