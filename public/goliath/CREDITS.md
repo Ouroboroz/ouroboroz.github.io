@@ -166,6 +166,10 @@ Changed: the black background square was removed.
 | skadi.svg | skier | Delapouite |
 | valkyrie.svg | winged-shield | Lorc |
 | tyr.svg | mailed-fist | Lorc |
+| freyja.svg | feline | Delapouite |
+| fenrir.svg | wolf-head | Lorc |
+| heimdall.svg | horn-internal | Lorc |
+| sigurd.svg | relic-blade | Lorc |
 
 Floors, walls and frames are drawn by the game's own code (`src/view/floor_art.gd`, `backdrop.gd`).
 
