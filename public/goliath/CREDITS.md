@@ -154,6 +154,10 @@ Changed: the black background square was removed.
 | hou_yi.svg | archer | Delapouite |
 | chang_e.svg | woman-elf-face | Delapouite |
 | nezha.svg | high-kick | Delapouite |
+| nuwa.svg | gems | Lorc |
+| guan_yu.svg | glaive | Delapouite |
+| tripitaka.svg | meditation | Lorc |
+| sandy.svg | crescent-staff | Delapouite |
 
 Floors, walls and frames are drawn by the game's own code (`src/view/floor_art.gd`, `backdrop.gd`).
 
