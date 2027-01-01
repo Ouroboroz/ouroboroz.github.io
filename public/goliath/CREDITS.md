@@ -73,6 +73,8 @@ Changed: the black background square was removed.
 | dionysus.svg | grapes | Lorc |
 | fight.svg | crossed-swords | Lorc |
 | elite.svg | horned-skull | Lorc |
+| captive.svg | bird-cage | Delapouite |
+| stand.svg | shield | Sbed |
 | treasure.svg | chest | Delapouite |
 | shrine.svg | greek-temple | Delapouite |
 | minotaur.svg | minotaur | Lorc |
