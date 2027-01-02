@@ -75,6 +75,8 @@ Changed: the black background square was removed.
 | elite.svg | horned-skull | Lorc |
 | captive.svg | bird-cage | Delapouite |
 | stand.svg | shield | Sbed |
+| thief.svg | robber | Delapouite |
+| sweep.svg | bowling-strike | Delapouite |
 | treasure.svg | chest | Delapouite |
 | shrine.svg | greek-temple | Delapouite |
 | minotaur.svg | minotaur | Lorc |
